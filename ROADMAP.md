@@ -161,10 +161,10 @@ conditions, and both are enforced in `tests/test_generator.py`:
 - [x] **Phase 0 — Scaffold, environment, oracle, span instrument.** The `forge`
       domain, its generator, the exact solver, and `validate()` with failure
       attribution. **Done — validated below.**
-- [ ] **Phase 1 — Dataset and floors.** Oracle plan corpus with several distinct
-      optimal orderings per instance (the multimodality the diffusion arm is
-      supposed to exploit), tokeniser, fixed splits, and the random / myopic
-      floors promoted to first-class arms.
+- [x] **Phase 1 — Dataset, floors, and the scoring harness.** Shared encoder,
+      the plan corpus with many distinct optimal orderings per instance, fixed
+      splits, the random / myopic / oracle arms, the `CallLedger`, and the
+      span-bucketed metrics. **Done — and it found two solver bugs; see below.**
 - [ ] **Phase 2 — The autoregressive transformer.** Trained *first*, and
       deliberately so: fixing the baseline before the diffusion model exists
       removes the temptation to tune diffusion against a weak control.
@@ -196,38 +196,123 @@ gathering (`GATHER:iron GATHER:iron …`), which is the natural token pattern fo
 a sampler that has just emitted `GATHER:iron`, and it keeps no plan-wide
 resource account.
 
-| Tier | Median capacity | Median optimal len | Oracle valid | Myopic valid | First-violation span (med / p90 / max) |
-| --- | --- | --- | --- | --- | --- |
-| `easy` | 19 | 22 | 1.00 | 0.58 | 6 / 12 / 25 |
-| `medium` | 13 | 22 | 1.00 | 0.19 | 8 / 17 / 29 |
-| `hard` | 8 | 22 | 1.00 | 0.01 | 4 / 12 / 27 |
+| Tier | Median capacity | Median optimal len | Oracle valid | Myopic valid | First-violation span (med / p90 / max) | Frac span > 15 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `easy` | 19 | 23 | 1.00 | 0.75 | 8 / 15 / 33 | 0.09 |
+| `medium` | 14 | 23 | 1.00 | 0.17 | 11 / 19 / 33 | 0.17 |
+| `hard` | 8 | 23 | 1.00 | 0.01 | 4 / 10 / 27 | 0.01 |
+
+*(Numbers regenerated after the Phase 1 solver fixes, which admitted instances
+the buggy oracle had been rejecting. The conclusions below were unchanged by
+that; the span structure at `medium` got stronger.)*
 
 Four things this establishes, and one it warns about.
 
 **The ceiling is real.** The oracle solves 1.00 at every tier, so any shortfall
 below it belongs to the planner and not to an unsolvable instance.
 
-**The tiers measure coupling, not distance.** Median optimal length is **22 at
+**The tiers measure coupling, not distance.** Median optimal length is **23 at
 every tier** — identical by construction, since the three variants of a seed
 share a goal and a plan. Had `hard` also been longer, every result would have
 been confounded and the confound would not have shown up in the headline table.
 
-**The coupling bites, monotonically.** Myopia costs 0.58 → 0.19 → 0.01 as
+**The coupling bites, monotonically.** Myopia costs 0.75 → 0.17 → 0.01 as
 capacity tightens. The failure *kinds* shift with it, which is the mechanism
-made visible: at `easy` almost every violation is deposit exhaustion
-(over-gathering), while at `hard` capacity overflow dominates (7031 of ~13k
-violations) with fuel and coal shortfalls behind it.
+made visible: at `easy` essentially every violation is deposit exhaustion from
+over-gathering, while at `hard` capacity overflow dominates (7984 violations,
+roughly half the total) with fuel and coal shortfalls behind it.
 
-**The span instrument has range.** First-violation spans run out to 25–29 on a
-horizon of 40, with a median of 4–8. The quantity the central prediction is
-stated in terms of is therefore readable, rather than pinned at 1.
+**The span instrument has range.** First-violation spans run out to 27–33 on a
+horizon of 40. The quantity the central prediction is stated in terms of is
+therefore readable, rather than pinned at 1.
 
 **The warning: `hard` is not the tier to read spans on.** Capacity binds so
 early there that the *first* violation lands shallow — median span 4, only 1% of
-first violations beyond span 15, against 12% at `medium`. `hard` is the right
+first violations beyond span 15, against 17% at `medium`. `hard` is the right
 tier for success rate and the wrong one for the span analysis; `medium` carries
 that. This is worth knowing before Phase 6 rather than after, and it is why the
 span curve will be reported per tier instead of pooled.
+
+## Phase 1 results
+
+### The target is massively multimodal
+
+Optimal length is forced, so every valid ordering of the oracle's action
+multiset is itself an optimal plan. Sampling those orderings directly — rather
+than re-running the solver, which is always just-in-time and therefore always
+produces a plan tight enough for any capacity — gives the real count:
+
+| Tier | Distinct valid optimal orderings per instance (cap 400) | Min |
+| --- | --- | --- |
+| `easy` | 400 (saturated) | 400 |
+| `medium` | 400 (saturated) | 400 |
+| `hard` | 386 | 54 |
+
+Two consequences, both binding on later phases.
+
+**Exact match against a reference plan is meaningless here** and is not
+implemented. With hundreds of correct answers per instance, agreement with any
+one of them mostly measures which the model happened to pick. Every arm is
+scored by replaying its plan through the environment.
+
+**The tiers are tolerance levels, not different target distributions.** Valid
+orderings remain abundant at every tightness, so capacity does not much change
+*what* a good plan looks like — it changes how much incoherence a plan can carry
+and still survive. That is the honest reading of the tier axis and it is how
+Phase 6 will describe it.
+
+### Floors and ceiling, test split (120 families × 4 samples)
+
+Fixed now, before either learned arm exists. A baseline chosen after seeing the
+model's numbers is not a baseline.
+
+| Tier | Arm | Valid | Goal met | Viol/plan | 0–4 | 5–9 | 10–19 | 20+ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `easy` | random | 0.00 | 0.00 | 28.42 | 4.10 | 4.16 | 7.47 | 12.68 |
+| `easy` | myopic | 0.70 | 0.98 | 0.89 | 0.26 | 0.22 | 0.26 | 0.15 |
+| `easy` | *oracle* | *1.00* | *1.00* | *0.00* | — | — | — | — |
+| `medium` | random | 0.00 | 0.00 | 28.61 | 4.10 | 4.17 | 7.49 | 12.85 |
+| `medium` | myopic | 0.13 | 0.44 | 6.34 | 0.60 | 1.30 | 3.10 | 1.34 |
+| `medium` | *oracle* | *1.00* | *1.00* | *0.00* | — | — | — | — |
+| `hard` | random | 0.00 | 0.00 | 30.05 | 4.15 | 4.26 | 7.92 | 13.71 |
+| `hard` | myopic | 0.01 | 0.04 | 17.68 | 2.15 | 3.95 | 7.16 | 4.42 |
+| `hard` | *oracle* | *1.00* | *1.00* | *0.00* | — | — | — | — |
+
+The scale is now pinned at both ends: chance is 0.00 everywhere, the ceiling is
+1.00 everywhere, and the myopic arm falls 0.70 → 0.13 → 0.01 in between.
+
+One property of the metric worth noting from these numbers: `random`'s
+violations concentrate in the **20+** bucket (12.7 of 28.4 per plan), because a
+plan of noise fails at long range constantly. So a high long-span violation count
+is *not* by itself evidence of anything — what matters in Phase 6 is how an
+arm's per-bucket profile compares to another arm's at matched compute. The
+`random → myopic` advantage profile is roughly flat, which is the correct read:
+myopia is uniformly better than noise, not specifically better at long range.
+
+### Two oracle bugs, found by the arm scoring 0.78
+
+The oracle arm was expected to score 1.00 by construction and scored 0.78. Both
+causes were in plan *construction* — `requirements()` was right throughout,
+which is why the closed-form length checks never fired — and both were hidden
+because canonical, unshuffled solving happened to dodge them:
+
+1. **Shared intermediates were double-spent.** `gear` needs a `steel` and an
+   `ingot_iron`, and making the `steel` itself burns an `ingot_iron`. Satisfying
+   recipe inputs one at a time without re-checking spent the same unit twice.
+   The same shape of error let stoking the furnace consume the coal a `steel`
+   needed as a direct input.
+2. **Goal targets ate each other.** A goal of `{scope, wire}` needs *two* wires,
+   because `scope` consumes one and the other must still be in hand at the end.
+   Building targets independently let the second consume the first's output and
+   "achieve" the goal by double-counting.
+
+Both are now regression-tested, and the test that catches them is a structural
+one rather than a case list: **optimal length is forced, so any plan shorter
+than `optimal_len` has spent something twice.** That check runs across the whole
+corpus and would have caught both on the day they were written.
+
+This is also the reason the Phase 0 table above was regenerated: the buggy
+oracle had been rejecting instances at generation time that are in fact solvable.
 
 ## What gets measured
 
@@ -258,7 +343,11 @@ Written from Phase 0 results, not from hopes. Expanded as later phases land.
 
 - **`hard` cannot carry the span analysis.** Measured, not suspected: median
   first-violation span 4 and 1% beyond span 15, because capacity binds almost
-  immediately. `medium` is the tier with span structure to read.
+  immediately. `medium` is the tier with span structure to read (17% beyond 15).
+- **The tiers are tolerance levels, not distinct target distributions.** Valid
+  orderings stay abundant at every tightness, so capacity changes how much
+  incoherence survives rather than what a good plan looks like. This is a
+  weaker form of the tier axis than originally intended, and it is measured.
 - **One recipe DAG.** All instances share `FORGE_V1`. Diversity comes from goals
   and starting stock — 40 families gave 40 distinct (goal, stock) signatures —
   but generalisation to an unseen domain is untested until the Phase 7 adapter.
@@ -273,12 +362,20 @@ Written from Phase 0 results, not from hopes. Expanded as later phases land.
 
 ```
 src/dfp/
-  envs/      base.py (types, the consume/produce shape, Attribution)
+  envs/      base.py (types, the consume/produce shape, Attribution, pad)
              forge.py (dynamics, validate + span attribution)
              solver.py (exact oracle, closed-form requirements)
              generator.py (matched tier families)
-  planners/  myopic.py (the left-to-right failure mode, and a floor)
+  data/      encoding.py (the one encoder both arms share)
+             dataset.py (plan corpus, valid-ordering sampler, splits)
+  planners/  base.py (Planner interface, CallLedger, random + myopic floors)
+             myopic.py (the left-to-right failure mode)
+             oracle.py (the ceiling; the only file allowed to import solver)
+  eval/      metrics.py (scoring, span buckets, paired bootstrap)
+             harness.py (paired arm x tier evaluation)
 bench/       validate_env.py (Phase 0 evidence)
-tests/       42 tests: dynamics, attribution, oracle, tier invariants
-runs/        JSON results (git-ignored except .gitkeep)
+             run_baselines.py (Phase 1 floors and ceiling)
+tests/       76 tests, including test_contracts.py which reads the import
+             graph to enforce the isolation contract
+runs/        JSON results
 ```

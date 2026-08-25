@@ -122,3 +122,55 @@ def test_batch_peak_is_at_least_jit_peak():
         i = f["easy"]
         assert batch_peak(i) >= 1
         assert batch_peak(i) >= peak_held(i, solve(i)) - len(i.start_inventory)
+
+
+# -- regressions -----------------------------------------------------------
+# Both of these shipped in Phase 0 and were caught in Phase 1 by the oracle arm
+# scoring 0.78 instead of 1.00. Canonical (unshuffled) solving happened to dodge
+# both, which is exactly why they survived the original tests.
+
+def test_shared_intermediates_are_not_double_spent():
+    """`gear` needs a `steel` and an `ingot_iron`, and making `steel` burns an
+    `ingot_iron`. Satisfying inputs one at a time and never re-checking spends
+    the same unit twice and yields a plan several actions short of optimal."""
+    i = inst({"gear": 2})
+    req = requirements(i)
+    for s in range(20):
+        plan = solve(i, random.Random(s), shuffle=True)
+        assert sum(1 for a in plan if a != NOOP) == req["_len"]
+        assert verify(i, plan)
+
+
+def test_fuel_does_not_consume_a_recipes_own_coal():
+    """`steel` takes coal as a direct input while the furnace also burns coal.
+    Stoking must not eat the unit the recipe itself needs."""
+    i = inst({"steel": 2})
+    req = requirements(i)
+    for s in range(20):
+        plan = solve(i, random.Random(s), shuffle=True)
+        assert sum(1 for a in plan if a != NOOP) == req["_len"]
+        assert verify(i, plan)
+
+
+def test_goal_units_are_not_consumed_by_other_goal_targets():
+    """A goal of {scope, wire} needs two wires: `scope` consumes one and the
+    other must still be in hand at the end. Building targets independently lets
+    the second eat the first's output and 'achieve' the goal by double-counting."""
+    i = inst({"scope": 1, "wire": 1})
+    req = requirements(i)
+    assert req["make:wire"] == 2
+    for s in range(20):
+        plan = solve(i, random.Random(s), shuffle=True)
+        assert sum(1 for a in plan if a != NOOP) == req["_len"]
+        r = ForgeEnv(i).validate(plan)
+        assert r.goal_met and r.final_inventory.get("wire", 0) >= 1
+
+
+def test_shuffled_solves_keep_optimal_length_across_the_corpus():
+    """The property that caught both bugs: length is forced, so any shuffled
+    solve that is shorter than optimal has spent something twice."""
+    for f in families(20, seed0=0):
+        for tier, i in f.items():
+            for s in range(4):
+                plan = solve(i, random.Random(s), shuffle=True)
+                assert sum(1 for a in plan if a != NOOP) == i.optimal_len

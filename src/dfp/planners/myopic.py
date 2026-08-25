@@ -31,8 +31,7 @@ from __future__ import annotations
 import random
 from typing import Dict, List, Optional
 
-from ..envs.base import FUEL, NOOP, STOKE, Domain, Instance, gather, make
-from ..envs.solver import pad
+from ..envs.base import FUEL, NOOP, STOKE, Domain, Instance, gather, make, pad
 
 
 def _subtree_need(d: Domain, item: str, n: int) -> Dict[str, int]:

@@ -12,4 +12,5 @@ runs/*/
 bench/*.log
 *.pt
 *.ckpt
-data/
+# root-level scratch only; src/dfp/data/ is source and must be tracked
+/data/

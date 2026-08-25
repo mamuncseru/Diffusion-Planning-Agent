@@ -192,3 +192,21 @@ def counts_to_str(c: Mapping[str, int], hide_internal: bool = True) -> str:
 
 def plan_length(plan: Sequence[str]) -> int:
     return sum(1 for a in plan if a != NOOP)
+
+
+class Unsolvable(Exception):
+    """Raised when an instance admits no plan, or a plan will not fit."""
+
+
+def pad(plan: Sequence[str], horizon: int) -> List[str]:
+    """Pad to the fixed horizon with NOOP.
+
+    Lives here rather than beside the solver so that planners can shape their
+    output without importing the oracle. That is not a stylistic preference:
+    `tests/test_contracts.py` reads the import graph, and a planner that reaches
+    into `solver` for any reason fails the isolation contract.
+    """
+    p = list(plan)
+    if len(p) > horizon:
+        raise Unsolvable(f"plan of {len(p)} exceeds horizon {horizon}")
+    return p + [NOOP] * (horizon - len(p))

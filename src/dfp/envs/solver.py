@@ -28,12 +28,10 @@ from __future__ import annotations
 import random
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
-from .base import FUEL, NOOP, STOKE, Domain, Instance, dep, gather, make
+from .base import (
+    FUEL, NOOP, STOKE, Domain, Instance, Unsolvable, dep, gather, make, pad,
+)
 from .forge import ForgeEnv, held
-
-
-class Unsolvable(Exception):
-    pass
 
 
 def topo_order(domain: Domain) -> List[str]:
@@ -117,10 +115,20 @@ def solve(inst: Instance, rng: Optional[random.Random] = None, shuffle: bool = F
 
     inv: Dict[str, int] = inst.initial()
     plan: List[str] = []
+    # Units already delivered toward the goal. They are in inventory but must
+    # not be spent again: a goal of {scope, wire} needs two wires, because
+    # `scope` consumes one and the other has to still be in hand at the end.
+    # Without this, a later target quietly eats an earlier target's output and
+    # the plan comes out several actions short of optimal, having "achieved"
+    # the goal by double-counting.
+    reserved: Dict[str, int] = {}
+
+    def avail(r: str) -> int:
+        return inv.get(r, 0) - reserved.get(r, 0)
 
     def acquire(r: str, k: int) -> None:
-        """Get `inv[r]` up to at least k, crafting or gathering as needed."""
-        while inv.get(r, 0) < k:
+        """Get available `r` up to at least k, crafting or gathering as needed."""
+        while avail(r) < k:
             if r == FUEL:
                 acquire(d.fuel_source, 1)
                 inv[d.fuel_source] -= 1
@@ -136,15 +144,29 @@ def solve(inst: Instance, rng: Optional[random.Random] = None, shuffle: bool = F
                 plan.append(gather(r))
 
     def build(x: str) -> None:
+        """Acquire this recipe's costs, re-checking after every acquisition.
+
+        Acquiring each input once is not enough, because inputs can consume each
+        other. `gear` needs a `steel` and an `ingot_iron`, and making the `steel`
+        itself burns an `ingot_iron`; so does stoking the furnace burn the coal a
+        recipe wanted as a direct input. Satisfying inputs one at a time and
+        never looking back double-spends exactly those shared resources, which
+        silently produces a plan several actions short of optimal that fails
+        much later at the shared item. Re-checking closes it.
+        """
         rec = d.recipes[x]
-        items = list(rec.inputs.items())
-        if shuffle:
-            rng.shuffle(items)
-        for r, k in items:
+        cost = rec.cost()
+        for _ in range(2 * sum(cost.values()) + 8):
+            missing = [(r, k) for r, k in cost.items() if avail(r) < k]
+            if not missing:
+                break
+            if shuffle and len(missing) > 1:
+                rng.shuffle(missing)
+            r, k = missing[0]
             acquire(r, k)
-        if rec.furnace:
-            acquire(FUEL, 1)
-        for r, k in rec.cost().items():
+        else:
+            raise Unsolvable(f"could not satisfy inputs for {x}")
+        for r, k in cost.items():
             inv[r] = inv.get(r, 0) - k
         inv[x] = inv.get(x, 0) + 1
         plan.append(make(x))
@@ -158,16 +180,10 @@ def solve(inst: Instance, rng: Optional[random.Random] = None, shuffle: bool = F
         if x in d.recipes:
             build(x)
         else:
-            acquire(x, inv.get(x, 0) + 1)
+            acquire(x, 1)
+        reserved[x] = reserved.get(x, 0) + 1
 
     return pad(plan, inst.horizon)
-
-
-def pad(plan: Sequence[str], horizon: int) -> List[str]:
-    p = list(plan)
-    if len(p) > horizon:
-        raise Unsolvable(f"plan of {len(p)} exceeds horizon {horizon}")
-    return p + [NOOP] * (horizon - len(p))
 
 
 def peak_held(inst: Instance, plan: Sequence[str]) -> int:
