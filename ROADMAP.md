@@ -1,0 +1,284 @@
+# Roadmap — Diffusion Planning Agent
+
+Living plan. Updated as phases land.
+
+**Goal.** Train a small **discrete diffusion model** to generate an entire
+action-sequence plan at once, conditioned on a goal, denoising a corrupted
+sequence toward a feasible one. Execute the plan, replan when execution
+diverges, and compare against an **autoregressive planner** — both a matched
+transformer and an LLM — on plan quality, global coherence, and success rate.
+
+The question is not "does diffusion beat autoregression." Asked that way it is
+unfalsifiable in practice, because the usual comparison hands the diffusion
+planner a hundred forward passes, the freedom to revise its own draft, and often
+a different backbone, and then reports the sum of those advantages as a property
+of diffusion. The real question is narrower:
+
+> **Does whole-sequence denoising buy *global coherence* that left-to-right
+> decoding cannot buy — or is the apparent advantage just more compute, the
+> ability to revise, and a stronger model?**
+
+That has a falsifiable form, and it is the reason this repo builds its own
+environment. If the advantage is real, it is **span-dependent**: a plan fails
+because some action commits a resource that an action much later needed, and
+the distance between cause and failure is the thing left-to-right decoding
+cannot hold in view. So:
+
+> **Prediction.** Violation rate as a function of dependency span should stay
+> roughly flat for the diffusion planner and rise for the autoregressive one.
+> If both rise together, whole-sequence denoising is not buying coherence, and
+> that is the result.
+
+A headline success-rate win with no span structure underneath it would mean the
+diffusion planner is winning for some other reason, and the project would report
+that instead.
+
+## Decisions locked in
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| Compute | Slurm `gpu` partition, `nedc_[006-008,011-012]` — 4× A40 48GB, idle | Same cluster as the sibling projects. The planners are small enough to train on CPU; the GPU is for the LLM arm |
+| Domain | **Custom crafting domain (`forge`)**, not a stock planning benchmark | Only a purpose-built domain can report *which earlier action caused a late failure*. Without that, global coherence can be asserted but not measured. See "Why not a stock benchmark" |
+| Diffusion | **Discrete** (masked / D3PM-style) over action tokens | Actions are categorical. Embedding them in a continuous space and rounding back adds a decoding step that would sit inside the comparison and confound it |
+| Headline control | An **autoregressive transformer sharing the backbone**, parameter count, training data and optimiser budget — differing *only* in objective and decode order | This is the arm that makes the question answerable. Beating an LLM of a different size proves nothing about decoding order |
+| LLM arm | `Qwen2.5-*-Instruct` (cached on this host), mock-first backend behind one interface | The practical comparison the project was commissioned to make, kept separate from the controlled one |
+| Accounting | Every forward pass and token charged to a shared `CallLedger` | A planner that self-reports its own cost can flatter itself. Same contract as the sibling projects |
+| Plan representation | Fixed horizon **H = 40**, `NOOP`-padded, `NOOP` at vocab index 0 | Diffusion needs a fixed-width tensor; padding must not be a token the model has to learn to place |
+| Determinism | Environment fully deterministic; `p_fail` on crafts is the only randomness, and it is seeded | Otherwise "the plan was incoherent" and "the world rolled badly" are the same number |
+| Oracle | Exact, closed-form, excluded from every headline comparison | A ceiling that can time out is not a ceiling |
+
+## The three contracts
+
+A comparison between decoding strategies is only as honest as its controls.
+These are enforced in code, not by convention.
+
+### 1. The isolation contract — no planner may consult the oracle
+
+The oracle computes exact requirements from the instance's rules. It generates
+training data and defines the ceiling. **No planner may import it.** A planner
+that can call the solver is not a planner; it is the solver wearing a hat. The
+one sanctioned exception is the `oracle` arm itself, which exists to measure the
+ceiling and is excluded from headline numbers.
+
+### 2. The matched-model contract — same backbone, same data, same budget
+
+The diffusion planner and the autoregressive transformer must share the
+backbone class, sit within 1% of each other on parameter count, train on the
+*same* set of oracle plans, and get the same optimiser step budget. The only
+permitted differences are the training objective and the decode order. Anything
+else and a win is a capacity result, not a coherence result.
+
+### 3. The compute contract — compare at matched budget
+
+A diffusion planner running T denoising steps over a 40-slot plan spends T
+forward passes. The autoregressive transformer spends 40. Reporting a diffusion
+win against that is not a finding, it is a budget difference.
+
+So every comparison is reported twice: **per plan**, the natural unit; and
+**per forward pass and per token**, with a compute-matched autoregressive arm
+handed the diffusion planner's measured budget and allowed to spend it the way
+a left-to-right sampler naturally would — best-of-N drafts with reranking, and
+more retries after a failed execution. If diffusion cannot beat
+autoregression-at-equal-spend, that is the result and it gets reported as one.
+
+## Why not a stock benchmark
+
+Maze2D and the D4RL locomotion tasks (where diffusion planners are usually
+shown), and ALFWorld, BabyAI and PDDL/Blocksworld (where LLM planners are
+usually shown), were all considered and rejected for v1:
+
+- **The span instrument does not exist off the shelf.** The claim under test is
+  about *distance between cause and failure*. No stock benchmark reports which
+  earlier action made a later one impossible, so the central quantity would have
+  to be estimated rather than measured. `forge` computes it exactly, because
+  every precondition in the domain has the same shape — "do I hold at least k of
+  r" — and the cause is whichever earlier action decremented r.
+- **Continuous control makes the autoregressive control arm unnatural.** On
+  Maze2D the honest comparison to a trajectory diffuser is not an obvious one,
+  and the usual baselines differ in far more than decode order. Discrete actions
+  make the two arms differ in exactly one thing.
+- **Blocksworld-style domains have reversible mistakes.** If a wrong action costs
+  one step and is undone by its inverse, coherence is not worth much and any
+  planner win is noise. `forge` consumes resources: a wrong commitment is
+  permanent, silent, and only bites later.
+
+A PDDL adapter behind the same interface is planned for Phase 7 as an
+external-validity check, once the effect has been shown to exist here.
+
+## The environment: `forge`
+
+A deterministic crafting domain with no geometry. Navigation was deliberately
+left out: it would add plan length that both planners handle identically,
+diluting the only signal the project is after.
+
+Everything in the domain is one shape of transition — *consume a multiset,
+produce a multiset*. `GATHER`, `STOKE`, `MAKE` and `NOOP` are all instances of
+it. That uniformity is not tidiness; it is what makes failure attribution exact.
+
+Three couplings, each reaching across a plan:
+
+1. **A dual-purpose resource.** `coal` is both the furnace's fuel and a direct
+   input to `steel`. Coal spent one way early is coal missing the other way
+   late, and nothing local flags the mistake.
+2. **A carrying capacity.** You cannot gather everything up front, so the
+   *order* of a plan is constrained and not just its contents.
+3. **Finite deposits.** Over-gathering is not free.
+
+**Optimal length is forced** — one action per unit gathered, stoked or produced
+— so all optimal plans have the same length and differ only in order. Two
+things follow. Plan quality separates cleanly into feasibility and length. And
+the target distribution is genuinely **multimodal**: many correct orderings, no
+canonical answer. Multimodality is exactly the setting where whole-sequence
+generation is claimed to beat left-to-right sampling, so the domain puts that
+claim where it can be tested.
+
+### Tiers
+
+Tiers vary how tightly a plan must be organised and deliberately **not** how
+long it must be. Capacity is set between two structural quantities: `jit`, the
+peak holding of a just-in-time plan, and `batch`, the peak of stocking up for
+one whole target before crafting.
+
+| Tier | Deposit slack | Capacity | Expectation |
+| --- | --- | --- | --- |
+| `easy` | +6 per raw | `batch + 3` — stocking up fits | Coherence should **not** pay. A planner that wins here is measuring something else |
+| `medium` | +2 per raw | midway between `jit` and `batch` | Coherence should pay most legibly |
+| `hard` | +1 per raw | `jit + 1` — only near-optimal ordering fits | Coherence should pay most, if anything can |
+
+Two invariants make this a difficulty *axis* rather than three unrelated
+conditions, and both are enforced in `tests/test_generator.py`:
+
+- **Tiers are matched instance by instance.** A seed produces a *family*: the
+  same goal, the same starting stock, the same optimal plan, at three
+  tightnesses. If any variant is unsolvable the whole seed is dropped. So the
+  tiers are the same tasks, not merely the same distribution.
+- **Feasibility is nested.** Deposits and capacity only ever shrink, so any plan
+  valid at `hard` is valid at `medium`, and any valid at `medium` is valid at
+  `easy`.
+
+## Phases
+
+- [x] **Phase 0 — Scaffold, environment, oracle, span instrument.** The `forge`
+      domain, its generator, the exact solver, and `validate()` with failure
+      attribution. **Done — validated below.**
+- [ ] **Phase 1 — Dataset and floors.** Oracle plan corpus with several distinct
+      optimal orderings per instance (the multimodality the diffusion arm is
+      supposed to exploit), tokeniser, fixed splits, and the random / myopic
+      floors promoted to first-class arms.
+- [ ] **Phase 2 — The autoregressive transformer.** Trained *first*, and
+      deliberately so: fixing the baseline before the diffusion model exists
+      removes the temptation to tune diffusion against a weak control.
+- [ ] **Phase 3 — The diffusion planner.** Masked discrete diffusion over the
+      same backbone, same data, same step budget. Sampling schedule and number
+      of denoising steps are the compute knobs.
+- [ ] **Phase 4 — Execution and replanning.** Closed-loop runner under
+      `p_fail > 0`. Diffusion replans by **inpainting** — clamping the executed
+      prefix and re-denoising the suffix — which is the one thing it can do that
+      the autoregressive arm structurally cannot. The AR arm replans by
+      re-drafting from the prefix. Report both.
+- [ ] **Phase 5 — The LLM planner.** `mock` and `hf` backends behind one
+      interface, `CallLedger`, prompt-based whole-plan generation, plus the
+      compute-matched best-of-N variant.
+- [ ] **Phase 6 — Benchmark.** Held-out families, all arms, all tiers.
+      Success rate, plan validity at first emission, **violation rate resolved
+      by dependency span**, plan length, replans per episode, forward passes and
+      tokens, paired bootstrap confidence intervals.
+- [ ] **Phase 7 — Report and external validity.** Findings derived from the
+      numbers; a PDDL adapter as an out-of-domain check.
+
+## Phase 0 validation
+
+200 families × 3 tiers generated, solved exactly, and every oracle plan replayed
+through the real `transition` — so the solver agrees with the world rather than
+with a second implementation of it. Against that, a **myopic planner** stands in
+for the left-to-right failure mode: it is locally fluent and batches its
+gathering (`GATHER:iron GATHER:iron …`), which is the natural token pattern for
+a sampler that has just emitted `GATHER:iron`, and it keeps no plan-wide
+resource account.
+
+| Tier | Median capacity | Median optimal len | Oracle valid | Myopic valid | First-violation span (med / p90 / max) |
+| --- | --- | --- | --- | --- | --- |
+| `easy` | 19 | 22 | 1.00 | 0.58 | 6 / 12 / 25 |
+| `medium` | 13 | 22 | 1.00 | 0.19 | 8 / 17 / 29 |
+| `hard` | 8 | 22 | 1.00 | 0.01 | 4 / 12 / 27 |
+
+Four things this establishes, and one it warns about.
+
+**The ceiling is real.** The oracle solves 1.00 at every tier, so any shortfall
+below it belongs to the planner and not to an unsolvable instance.
+
+**The tiers measure coupling, not distance.** Median optimal length is **22 at
+every tier** — identical by construction, since the three variants of a seed
+share a goal and a plan. Had `hard` also been longer, every result would have
+been confounded and the confound would not have shown up in the headline table.
+
+**The coupling bites, monotonically.** Myopia costs 0.58 → 0.19 → 0.01 as
+capacity tightens. The failure *kinds* shift with it, which is the mechanism
+made visible: at `easy` almost every violation is deposit exhaustion
+(over-gathering), while at `hard` capacity overflow dominates (7031 of ~13k
+violations) with fuel and coal shortfalls behind it.
+
+**The span instrument has range.** First-violation spans run out to 25–29 on a
+horizon of 40, with a median of 4–8. The quantity the central prediction is
+stated in terms of is therefore readable, rather than pinned at 1.
+
+**The warning: `hard` is not the tier to read spans on.** Capacity binds so
+early there that the *first* violation lands shallow — median span 4, only 1% of
+first violations beyond span 15, against 12% at `medium`. `hard` is the right
+tier for success rate and the wrong one for the span analysis; `medium` carries
+that. This is worth knowing before Phase 6 rather than after, and it is why the
+span curve will be reported per tier instead of pooled.
+
+## What gets measured
+
+| Metric | What it isolates | Where it comes from |
+| --- | --- | --- |
+| **Success rate** | End-to-end task completion under execution | Closed-loop runner (Phase 4) |
+| **Plan validity at first emission** | Global coherence with no replanning safety net | `validate()`, open-loop, no dice |
+| **Violation rate by dependency span** | *The* headline. Does the advantage grow with the distance between cause and failure? | `Attribution.span` |
+| **Violation kind mix** | Which coupling each arm fails on | `Attribution.resource` |
+| **Plan length vs optimal** | Efficiency, given that optimal length is forced | `requirements()["_len"]` |
+| **Replans per episode** | How much the executor had to bail out the planner | Closed-loop runner |
+| **Forward passes / tokens per plan** | The compute contract | `CallLedger` |
+| **Distinct valid plans per instance** | Whether the arm covers the multimodal target or collapses to one mode | Repeated sampling |
+
+## Evaluation protocol
+
+- **Splits by seed range**, disjoint: train `0..`, val `1_000_000..`, test
+  `2_000_000..`. Nothing evaluated on was ever trained on.
+- **Paired** comparisons: every arm sees the same families in the same order, so
+  differences are within-instance.
+- **Bootstrap confidence intervals** over families, paired.
+- **Matched compute** reported alongside every per-plan number.
+- The **oracle** arm appears in every table and in no headline claim.
+
+## Known limitations
+
+Written from Phase 0 results, not from hopes. Expanded as later phases land.
+
+- **`hard` cannot carry the span analysis.** Measured, not suspected: median
+  first-violation span 4 and 1% beyond span 15, because capacity binds almost
+  immediately. `medium` is the tier with span structure to read.
+- **One recipe DAG.** All instances share `FORGE_V1`. Diversity comes from goals
+  and starting stock — 40 families gave 40 distinct (goal, stock) signatures —
+  but generalisation to an unseen domain is untested until the Phase 7 adapter.
+- **Stochasticity is a single knob.** `p_fail` on crafts is the only randomness.
+  It is enough to make replanning meaningful and not enough to model a
+  genuinely uncertain world.
+- **The myopic planner is a stand-in, not a result.** It models the left-to-right
+  failure mode; it does not establish that a trained autoregressive model shares
+  it. Phase 2 is what tests that, and it may well not.
+
+## Layout
+
+```
+src/dfp/
+  envs/      base.py (types, the consume/produce shape, Attribution)
+             forge.py (dynamics, validate + span attribution)
+             solver.py (exact oracle, closed-form requirements)
+             generator.py (matched tier families)
+  planners/  myopic.py (the left-to-right failure mode, and a floor)
+bench/       validate_env.py (Phase 0 evidence)
+tests/       42 tests: dynamics, attribution, oracle, tier invariants
+runs/        JSON results (git-ignored except .gitkeep)
+```

@@ -1,0 +1,96 @@
+{
+  "n_families": 200,
+  "samples_per_instance": 5,
+  "tiers": {
+    "easy": {
+      "n_instances": 200,
+      "capacity_median": 19.0,
+      "optimal_len": {
+        "min": 18,
+        "median": 22.0,
+        "max": 34
+      },
+      "oracle_valid_rate": 1.0,
+      "myopic_valid_rate": 0.58,
+      "myopic_feasible_but_goal_unmet": 0.0,
+      "violations_total": 1290,
+      "first_violation_span": {
+        "median": 6.0,
+        "p90": 12,
+        "max": 25,
+        "frac_over_5": 0.5643,
+        "frac_over_15": 0.0405
+      },
+      "violation_kinds": {
+        "_dep:coal": 320,
+        "_dep:iron": 310,
+        "_dep:copper": 300,
+        "_dep:wood": 80,
+        "_dep:sand": 80,
+        "copper": 70,
+        "wood": 35,
+        "iron": 30
+      }
+    },
+    "medium": {
+      "n_instances": 200,
+      "capacity_median": 13.0,
+      "optimal_len": {
+        "min": 18,
+        "median": 22.0,
+        "max": 34
+      },
+      "oracle_valid_rate": 1.0,
+      "myopic_valid_rate": 0.188,
+      "myopic_feasible_but_goal_unmet": 0.0,
+      "violations_total": 4581,
+      "first_violation_span": {
+        "median": 8.0,
+        "p90": 17,
+        "max": 29,
+        "frac_over_5": 0.6687,
+        "frac_over_15": 0.1244
+      },
+      "violation_kinds": {
+        "_capacity": 1403,
+        "_dep:iron": 364,
+        "_dep:coal": 341,
+        "_dep:copper": 300,
+        "frame": 198,
+        "_fuel": 195,
+        "ingot_iron": 194,
+        "ingot_copper": 188
+      }
+    },
+    "hard": {
+      "n_instances": 200,
+      "capacity_median": 8.0,
+      "optimal_len": {
+        "min": 18,
+        "median": 22.0,
+        "max": 34
+      },
+      "oracle_valid_rate": 1.0,
+      "myopic_valid_rate": 0.013,
+      "myopic_feasible_but_goal_unmet": 0.0,
+      "violations_total": 15326,
+      "first_violation_span": {
+        "median": 4,
+        "p90": 12,
+        "max": 27,
+        "frac_over_5": 0.2877,
+        "frac_over_15": 0.0101
+      },
+      "violation_kinds": {
+        "_capacity": 7031,
+        "_fuel": 1245,
+        "wood": 1055,
+        "coal": 807,
+        "ingot_iron": 747,
+        "glass": 643,
+        "sand": 622,
+        "frame": 518
+      }
+    }
+  }
+}
