@@ -38,6 +38,22 @@ SPAN_BUCKETS: Tuple[Tuple[int, int, str], ...] = (
 )
 
 
+def bucket_opportunities(horizon: int) -> Dict[str, int]:
+    """How many (failure index, cause index) pairs a plan even *has* per bucket.
+
+    A violation at span s needs a failing index at least s from its cause, so a
+    horizon-H plan admits H - s such pairs. The buckets have unequal widths
+    (5, 5, 10, 20+), which means raw counts are comparable *between arms* within
+    a bucket but not *across* buckets for one arm. Dividing by this makes the
+    across-bucket reading valid too, and it is the reading the central
+    prediction is stated in.
+    """
+    out: Dict[str, int] = {}
+    for lo, hi, name in SPAN_BUCKETS:
+        out[name] = sum(max(0, horizon - s) for s in range(lo, min(hi, horizon - 1) + 1))
+    return out
+
+
 def bucket_of(span: int) -> str:
     for lo, hi, name in SPAN_BUCKETS:
         if lo <= span <= hi:
@@ -100,6 +116,13 @@ def aggregate(scores: Sequence[PlanScore]) -> Dict[str, object]:
             per_bucket[bucket_of(sp)] += 1
     per_bucket = {k: round(v / n, 4) for k, v in per_bucket.items()}
 
+    # Same counts, divided by how many chances a plan had to fail at that span.
+    horizon = max((s.length for s in scores), default=40)
+    opp = bucket_opportunities(max(horizon, 40))
+    density = {
+        k: round(v / opp[k], 6) if opp.get(k) else None for k, v in per_bucket.items()
+    }
+
     kinds = collections.Counter(k for s in scores for k in s.kinds)
     first = [s.first_span for s in scores if s.first_span is not None]
 
@@ -110,6 +133,7 @@ def aggregate(scores: Sequence[PlanScore]) -> Dict[str, object]:
         "goal_met_rate": round(sum(s.goal_met for s in scores) / n, 4),
         "violations_per_plan": round(sum(s.n_violations for s in scores) / n, 4),
         "violations_per_plan_by_span": per_bucket,
+        "violation_density_by_span": density,
         "mean_prefix_ok": round(sum(s.prefix_ok for s in scores) / n, 2),
         "excess_len_when_valid": round(st.mean([s.excess_len for s in valid]), 3) if valid else None,
         "first_span": {
