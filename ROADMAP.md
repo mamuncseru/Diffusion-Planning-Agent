@@ -359,6 +359,43 @@ get them. They make the fuel slot mean something and they are the skill
 replanning actually needs, which nothing in a corpus of from-scratch plans
 teaches.
 
+## Phase 3b — why the diffusion arm loses
+
+The arm losing has two explanations with the same symptom and opposite fixes,
+so the denoiser was measured directly rather than judged by its samples. Mask a
+held-out optimal plan at a known ratio, fill the gaps in one shot, score the
+filled positions (720 held-out plans):
+
+| Mask ratio | One-shot fill accuracy |
+| --- | --- |
+| 0.025 | 0.941 |
+| 0.100 | 0.858 |
+| 0.250 | 0.753 |
+| 0.500 | 0.673 |
+| 0.750 | 0.625 |
+| 0.900 | 0.603 |
+| 1.000 | 0.584 |
+
+**The model is not undertrained.** Given 39 of 40 actions it recovers the
+missing one **94.1%** of the time, which
+is a model that knows the recipes, the furnace and the carrying capacity. Both
+arms are converged at 20k steps as well — validation loss moved by +0.0002 and
+−0.006 over the last four evaluations — so matched steps is also matched
+convergence, and the matched-model contract is not quietly being violated by one
+arm needing longer.
+
+(The autoregressive arm's teacher-forced next-action accuracy on the same plans
+is 0.659, which looks lower but is not
+comparable: it predicts an action from its prefix alone, where several actions
+are genuinely valid, so it is near the ceiling the multimodal target allows.)
+
+**So the failure is in generation, not in knowledge.** Accuracy falls smoothly
+to 0.584 when everything is masked,
+which is the condition the *first* denoising round faces. Early commitments are
+therefore made at close to that accuracy, and every later round fills the
+remainder **consistently with** them. The arm ends up producing a coherent
+elaboration of a plan that was wrong from its first move.
+
 ## What gets measured
 
 | Metric | What it isolates | Where it comes from |
