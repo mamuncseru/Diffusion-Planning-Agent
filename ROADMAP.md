@@ -33,6 +33,17 @@ A headline success-rate win with no span structure underneath it would mean the
 diffusion planner is winning for some other reason, and the project would report
 that instead.
 
+> **Verdict (Phase 3).** The prediction is **falsified**, and not narrowly. The
+> diffusion arm has *more* violations than the autoregressive arm in every span
+> bucket at every tier, so there is no long-range advantage to find — and the
+> autoregressive arm's own violations do not rise with span either, which is the
+> half of the prediction that was about the baseline. At matched capacity, data,
+> optimiser budget and forward passes, the causal objective simply produces a
+> better planner in this domain. Phase 3b establishes that this is not an
+> undertrained model and not an artifact of the order slots are filled in, and
+> identifies what it is instead. The remaining sections are written from those
+> numbers.
+
 ## Decisions locked in
 
 | Decision | Choice | Why |
@@ -395,6 +406,102 @@ which is the condition the *first* denoising round faces. Early commitments are
 therefore made at close to that accuracy, and every later round fills the
 remainder **consistently with** them. The arm ends up producing a coherent
 elaboration of a plan that was wrong from its first move.
+
+### The compute curve — the arm only works once it stops being whole-sequence
+
+Denoising steps `T` is the diffusion arm's compute knob; the autoregressive arm
+is fixed at one forward pass per action (40). Validation families, at the
+decoding each arm won with.
+
+| `T` | Forward passes | easy | medium | hard | mean |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 6 | 0.000 | 0.000 | 0.000 | 0.000 |
+| 10 | 11 | 0.000 | 0.000 | 0.013 | 0.004 |
+| 20 | 21 | 0.025 | 0.037 | 0.013 | 0.025 |
+| 30 | 31 | 0.200 | 0.175 | 0.050 | 0.142 |
+| 40 | 41 | 0.575 | 0.562 | 0.350 | 0.496 |
+
+Nothing valid comes out until `T` approaches `H = 40`, which is the point at
+which the schedule commits **about one position per round**. At half that
+budget the arm is at 0.025. So the regime where whole-sequence denoising works
+here is the regime where it is no longer generating the whole sequence at once
+— it is filling one slot at a time, exactly as many passes as the
+autoregressive arm spends, and still reaching 0.50 against that arm's 0.96
+(tuned; the `ar` row in this particular rerun was pinned at temperature 1.0 and
+so reads 0.82).
+
+`T` is clamped at `H`, because without re-masking a round cannot commit more
+than one new position once the schedule is that fine. An earlier version of
+this table appeared to show extra budget *hurting* — T=80 and T=160 below T=40.
+That was an artifact: a "make progress every round" floor overrode the cosine
+schedule once `T` exceeded `H`, silently replacing it with a linear one, while
+the ledger still billed `T + 1` passes for rounds that were skipped. Both are
+fixed and regression-tested; the corrected curve is monotone.
+
+### The decode-order ablation — and what it rules out
+
+At `T = H` the denoiser commits about one position per round, so it is already
+as sequential as the autoregressive arm and differs only in *which* slot it
+fills next. Running the same bidirectional model in three orders, at identical
+compute, capacity and data, separates the model from the order. 120 held-out
+families × 4 samples.
+
+**Decoding: temp 0.2, gumbel 0.0**
+
+| Order the slots are filled in | easy | medium | hard |
+| --- | --- | --- | --- |
+| *(causal model, left-to-right)* — `ar` | 0.98 | 0.97 | 0.96 |
+| left-to-right | 0.29 | 0.28 | 0.13 |
+| most-confident-first | 0.57 | 0.60 | 0.44 |
+| random | 0.44 | 0.44 | 0.24 |
+
+**Decoding: temp 1.0, gumbel 0.5 (tuned)**
+
+| Order the slots are filled in | easy | medium | hard |
+| --- | --- | --- | --- |
+| *(causal model, left-to-right)* — `ar` | 0.98 | 0.97 | 0.96 |
+| left-to-right | 0.06 | 0.07 | 0.03 |
+| most-confident-first | 0.47 | 0.48 | 0.31 |
+| random | 0.15 | 0.14 | 0.04 |
+
+**The prediction was wrong, and informatively so.** The expectation was that
+left-to-right would recover most of the gap: an action's legality in `forge`
+depends on the resource state its prefix built up, so filling slots in prefix
+order should mean never deciding under uncertainty about one's own context.
+Instead left-to-right is the **worst** order for this model, at both decoding
+settings, and by a wide margin.
+
+The reason is a training/inference mismatch, not a fact about planning. The
+denoiser was trained on *uniformly random* masking. "Prefix committed, suffix
+masked" is a vanishingly small corner of that distribution, so asking it to
+decode left-to-right asks it to work out of distribution. Confidence ordering
+produces scattered committed positions, which is exactly what random masking
+looks like — it plays to the training distribution rather than against it.
+
+**And the gap is not about ordering at all.** At its *best* order the diffusion
+arm reaches 0.44–0.60 against the autoregressive arm's 0.96–0.98. Decode order
+moves it by a few tenths; the remaining distance is the objective. So the
+honest statement is the one that survives the ablation:
+
+> At matched capacity, data, optimiser budget and forward passes, the **causal
+> objective** produces a far better planner here than the masked-denoising
+> objective. The difference is not explained by the order slots are filled in.
+
+Put together with the diagnostic, the mechanism is specific. The denoiser is
+excellent at *completion* (0.94 with one slot missing) and weak at *generation
+from nothing* (0.58 per token). Its first commitments are necessarily made in
+the second condition, and the rest of the plan is then made consistent with
+them. The causal arm never enters that condition: its first action is
+conditioned on a fully known initial state and every later one on a fully
+determined prefix state.
+
+Which finally says something about *when* whole-sequence denoising should be
+expected to pay. Its advantage has to come from the whole-sequence view carrying
+information the prefix does not. In `forge` the state is a deterministic
+function of the prefix, so the prefix carries **all** of it, and there is
+nothing left for bidirectionality to contribute — while the cost of starting
+from nothing remains. That is a claim about the domain, and it is the one this
+project can actually support.
 
 ## What gets measured
 

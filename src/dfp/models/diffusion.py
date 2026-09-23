@@ -81,7 +81,18 @@ def cosine_keep_schedule(horizon: int, steps: int) -> List[int]:
 
     Cosine: slow at first, so the early, most-consequential commitments are the
     few the model is surest about, then faster once the plan's shape is fixed.
+
+    `steps` is clamped to `horizon`. Without re-masking -- which this sampler
+    deliberately does not do, because committed positions must stay committed --
+    a round can commit at most one new position once the schedule is that fine,
+    so asking for more rounds than there are slots cannot buy anything. Clamping
+    says so honestly. The earlier version instead let a "make progress every
+    round" floor override the cosine, which for `steps > horizon` quietly
+    replaced it with a linear schedule and made extra budget look actively
+    harmful (T=80 and T=160 scoring below T=40). That was an artifact of the
+    floor, not a property of the arm.
     """
+    steps = max(1, min(steps, horizon))
     out: List[int] = []
     for i in range(1, steps + 1):
         frac_masked = math.cos(math.pi / 2 * i / steps)
@@ -150,6 +161,7 @@ class DiffusionPlanner(Planner):
         h, v = self.enc.horizon, self.enc.vocab_size
         mask_id = self.model.cfg.mask_id
         dev = self.device
+        self._last_passes = 0
 
         x = torch.full((n, h), mask_id, dtype=torch.long, device=dev)
         # Once a position is filled it keeps its value. Progressive commitment
@@ -173,6 +185,7 @@ class DiffusionPlanner(Planner):
             if n_new <= 0:
                 continue
             logits = self.model(c, x)[:, 1:, :v]   # real actions only; never emit MASK
+            self._last_passes += 1
             probs = F.softmax(logits / max(1e-6, self.temperature), dim=-1)
             drawn = torch.multinomial(
                 probs.reshape(-1, v), 1, generator=gen
@@ -205,10 +218,12 @@ class DiffusionPlanner(Planner):
         # Anything the schedule left masked (it should not) is filled greedily.
         if bool((~committed).any()):
             logits = self.model(c, x)[:, 1:, :v]
+            self._last_passes += 1
             x = torch.where(committed, x, logits.argmax(-1))
 
         # Final pass to score the completed plan under the model.
         logits = self.model(c, x)[:, 1:, :v]
+        self._last_passes += 1
         lp = F.log_softmax(logits, dim=-1)
         logp = lp.gather(-1, x.clamp(max=v - 1).unsqueeze(-1)).squeeze(-1).sum(-1)
         return x, logp
@@ -226,8 +241,11 @@ class DiffusionPlanner(Planner):
         if ledger:
             ledger.charge(
                 self.name,
-                # `steps` denoising rounds plus the final scoring pass.
-                forward_passes=(self.steps + 1) * self.n_samples,
+                # Rounds actually executed, counted during denoising rather than
+                # inferred from `steps`. A round that has nothing left to commit
+                # is skipped, so charging `steps + 1` would bill this arm for
+                # passes it never made.
+                forward_passes=self._last_passes * self.n_samples,
                 tokens=self.enc.horizon * self.n_samples,
                 plans=1,
             )

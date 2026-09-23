@@ -264,3 +264,30 @@ def test_every_order_still_produces_a_full_plan():
                                 order=order).plan(inst)
         assert len(plan) == ENC.horizon
         assert set(plan) <= set(ENC.vocab)
+
+
+def test_schedule_clamps_steps_to_the_horizon():
+    """Regression: a 'make progress every round' floor used to override the
+    cosine when steps > horizon, replacing it with a linear schedule and making
+    extra budget look actively harmful. Without re-masking, more rounds than
+    slots cannot buy anything, so the clamp says so."""
+    for steps in (80, 160, 1000):
+        s = cosine_keep_schedule(ENC.horizon, steps)
+        assert len(s) == ENC.horizon and s[-1] == ENC.horizon
+    assert cosine_keep_schedule(40, 40) == cosine_keep_schedule(40, 160)
+
+
+def test_ledger_is_charged_actual_passes_not_the_requested_steps():
+    """A round with nothing left to commit is skipped; billing `steps + 1`
+    would charge this arm for passes it never made."""
+    from dfp.planners.base import CallLedger
+    inst = CORPUS.examples[0].instance
+    led = CallLedger()
+    DiffusionPlanner(build_diffusion(ENC, CFG), ENC, steps=160,
+                     name="d160").plan(inst, ledger=led)
+    charged = led.by_arm["d160"]["forward_passes"]
+    assert charged <= ENC.horizon + 2, charged
+    led2 = CallLedger()
+    DiffusionPlanner(build_diffusion(ENC, CFG), ENC, steps=10,
+                     name="d10").plan(inst, ledger=led2)
+    assert led2.by_arm["d10"]["forward_passes"] <= 12

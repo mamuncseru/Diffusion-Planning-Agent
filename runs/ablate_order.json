@@ -1,0 +1,963 @@
+{
+  "n_families": 120,
+  "samples_per_instance": 4,
+  "tiers": {
+    "easy": {
+      "baseline": "ar",
+      "arms": {
+        "myopic": {
+          "n_plans": 480,
+          "valid_rate": 0.7042,
+          "feasible_rate": 0.7208,
+          "goal_met_rate": 0.9833,
+          "violations_per_plan": 0.8875,
+          "violations_per_plan_by_span": {
+            "0-4": 0.2562,
+            "5-9": 0.2167,
+            "10-19": 0.2625,
+            "20+": 0.1521
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001348,
+            "5-9": 0.001313,
+            "10-19": 0.001029,
+            "20+": 0.000724
+          },
+          "mean_prefix_ok": 30.52,
+          "excess_len_when_valid": 2.763,
+          "first_span": {
+            "median": 4.0,
+            "p90": 12,
+            "max": 33
+          },
+          "violation_kinds": {
+            "_dep:coal": 156,
+            "_dep:iron": 116,
+            "_dep:copper": 88,
+            "_dep:wood": 16,
+            "copper": 12,
+            "iron": 12,
+            "ingot_copper": 8,
+            "wood": 4
+          }
+        },
+        "ar": {
+          "n_plans": 480,
+          "valid_rate": 0.9792,
+          "feasible_rate": 0.9854,
+          "goal_met_rate": 0.9792,
+          "violations_per_plan": 0.0333,
+          "violations_per_plan_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0104,
+            "10-19": 0.0167,
+            "20+": 0.0063
+          },
+          "violation_density_by_span": {
+            "0-4": 0.0,
+            "5-9": 6.3e-05,
+            "10-19": 6.5e-05,
+            "20+": 3e-05
+          },
+          "mean_prefix_ok": 39.75,
+          "excess_len_when_valid": 0.013,
+          "first_span": {
+            "median": 13,
+            "p90": 28,
+            "max": 28
+          },
+          "violation_kinds": {
+            "_fuel": 4,
+            "_capacity": 2,
+            "ingot_copper": 2,
+            "ingot_iron": 2,
+            "steel": 2,
+            "copper": 1,
+            "sand": 1,
+            "glass": 1
+          }
+        },
+        "diff_left_to_right": {
+          "n_plans": 480,
+          "valid_rate": 0.2854,
+          "feasible_rate": 0.3354,
+          "goal_met_rate": 0.2875,
+          "violations_per_plan": 1.8771,
+          "violations_per_plan_by_span": {
+            "0-4": 0.275,
+            "5-9": 0.4188,
+            "10-19": 0.8229,
+            "20+": 0.3604
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001447,
+            "5-9": 0.002538,
+            "10-19": 0.003227,
+            "20+": 0.001716
+          },
+          "mean_prefix_ok": 27.03,
+          "excess_len_when_valid": 0.058,
+          "first_span": {
+            "median": 13,
+            "p90": 21,
+            "max": 33
+          },
+          "violation_kinds": {
+            "_fuel": 304,
+            "steel": 135,
+            "ingot_iron": 99,
+            "coal": 69,
+            "iron": 51,
+            "glass": 49,
+            "ingot_copper": 35,
+            "frame": 31
+          }
+        },
+        "diff_confidence": {
+          "n_plans": 480,
+          "valid_rate": 0.5729,
+          "feasible_rate": 0.5833,
+          "goal_met_rate": 0.5875,
+          "violations_per_plan": 0.9021,
+          "violations_per_plan_by_span": {
+            "0-4": 0.1729,
+            "5-9": 0.2625,
+            "10-19": 0.2542,
+            "20+": 0.2125
+          },
+          "violation_density_by_span": {
+            "0-4": 0.00091,
+            "5-9": 0.001591,
+            "10-19": 0.000997,
+            "20+": 0.001012
+          },
+          "mean_prefix_ok": 30.75,
+          "excess_len_when_valid": 0.033,
+          "first_span": {
+            "median": 8.0,
+            "p90": 20,
+            "max": 31
+          },
+          "violation_kinds": {
+            "ingot_iron": 68,
+            "steel": 63,
+            "iron": 51,
+            "gear": 46,
+            "glass": 42,
+            "_fuel": 37,
+            "coal": 23,
+            "wood": 19
+          }
+        },
+        "diff_random": {
+          "n_plans": 480,
+          "valid_rate": 0.4396,
+          "feasible_rate": 0.4875,
+          "goal_met_rate": 0.4437,
+          "violations_per_plan": 1.1521,
+          "violations_per_plan_by_span": {
+            "0-4": 0.2208,
+            "5-9": 0.2417,
+            "10-19": 0.4458,
+            "20+": 0.2437
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001162,
+            "5-9": 0.001465,
+            "10-19": 0.001748,
+            "20+": 0.00116
+          },
+          "mean_prefix_ok": 28.5,
+          "excess_len_when_valid": 0.043,
+          "first_span": {
+            "median": 10.0,
+            "p90": 19,
+            "max": 31
+          },
+          "violation_kinds": {
+            "ingot_iron": 97,
+            "steel": 79,
+            "_fuel": 77,
+            "iron": 50,
+            "gear": 42,
+            "glass": 35,
+            "plank": 29,
+            "ingot_copper": 28
+          }
+        },
+        "oracle": {
+          "n_plans": 480,
+          "valid_rate": 1.0,
+          "feasible_rate": 1.0,
+          "goal_met_rate": 1.0,
+          "violations_per_plan": 0.0,
+          "violations_per_plan_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0,
+            "10-19": 0.0,
+            "20+": 0.0
+          },
+          "violation_density_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0,
+            "10-19": 0.0,
+            "20+": 0.0
+          },
+          "mean_prefix_ok": 40.0,
+          "excess_len_when_valid": 0,
+          "first_span": {
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "violation_kinds": {}
+        }
+      },
+      "comparisons": {
+        "myopic": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.275,
+            "lo": -0.3167,
+            "hi": -0.2354,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.0,
+            "5-9": 0.048,
+            "10-19": 0.064,
+            "20+": 0.041
+          }
+        },
+        "diff_left_to_right": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.6937,
+            "lo": -0.7333,
+            "hi": -0.6542,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.0,
+            "5-9": 0.025,
+            "10-19": 0.02,
+            "20+": 0.017
+          }
+        },
+        "diff_confidence": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.4062,
+            "lo": -0.45,
+            "hi": -0.3625,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.0,
+            "5-9": 0.04,
+            "10-19": 0.066,
+            "20+": 0.03
+          }
+        },
+        "diff_random": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.5396,
+            "lo": -0.5833,
+            "hi": -0.4958,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.0,
+            "5-9": 0.043,
+            "10-19": 0.037,
+            "20+": 0.026
+          }
+        }
+      }
+    },
+    "medium": {
+      "baseline": "ar",
+      "arms": {
+        "myopic": {
+          "n_plans": 480,
+          "valid_rate": 0.1271,
+          "feasible_rate": 0.1271,
+          "goal_met_rate": 0.4375,
+          "violations_per_plan": 6.3354,
+          "violations_per_plan_by_span": {
+            "0-4": 0.6,
+            "5-9": 1.2958,
+            "10-19": 3.0958,
+            "20+": 1.3438
+          },
+          "violation_density_by_span": {
+            "0-4": 0.003158,
+            "5-9": 0.007853,
+            "10-19": 0.01214,
+            "20+": 0.006399
+          },
+          "mean_prefix_ok": 14.1,
+          "excess_len_when_valid": 0.852,
+          "first_span": {
+            "median": 10,
+            "p90": 19,
+            "max": 30
+          },
+          "violation_kinds": {
+            "_capacity": 1084,
+            "_fuel": 290,
+            "coal": 250,
+            "ingot_iron": 223,
+            "_dep:iron": 189,
+            "_dep:coal": 182,
+            "iron": 182,
+            "gear": 104
+          }
+        },
+        "ar": {
+          "n_plans": 480,
+          "valid_rate": 0.9688,
+          "feasible_rate": 0.9792,
+          "goal_met_rate": 0.9688,
+          "violations_per_plan": 0.0625,
+          "violations_per_plan_by_span": {
+            "0-4": 0.0021,
+            "5-9": 0.0167,
+            "10-19": 0.0208,
+            "20+": 0.0229
+          },
+          "violation_density_by_span": {
+            "0-4": 1.1e-05,
+            "5-9": 0.000101,
+            "10-19": 8.2e-05,
+            "20+": 0.000109
+          },
+          "mean_prefix_ok": 39.53,
+          "excess_len_when_valid": 0.009,
+          "first_span": {
+            "median": 11.0,
+            "p90": 21,
+            "max": 21
+          },
+          "violation_kinds": {
+            "glass": 6,
+            "_capacity": 5,
+            "_fuel": 4,
+            "sand": 3,
+            "wood": 2,
+            "plank": 2,
+            "frame": 2,
+            "lens": 1
+          }
+        },
+        "diff_left_to_right": {
+          "n_plans": 480,
+          "valid_rate": 0.2833,
+          "feasible_rate": 0.3271,
+          "goal_met_rate": 0.2854,
+          "violations_per_plan": 1.8646,
+          "violations_per_plan_by_span": {
+            "0-4": 0.2542,
+            "5-9": 0.3312,
+            "10-19": 0.8604,
+            "20+": 0.4188
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001338,
+            "5-9": 0.002007,
+            "10-19": 0.003374,
+            "20+": 0.001994
+          },
+          "mean_prefix_ok": 26.87,
+          "excess_len_when_valid": 0.037,
+          "first_span": {
+            "median": 14,
+            "p90": 23,
+            "max": 31
+          },
+          "violation_kinds": {
+            "_fuel": 289,
+            "steel": 135,
+            "ingot_iron": 92,
+            "_capacity": 71,
+            "coal": 52,
+            "glass": 42,
+            "frame": 41,
+            "iron": 31
+          }
+        },
+        "diff_confidence": {
+          "n_plans": 480,
+          "valid_rate": 0.5979,
+          "feasible_rate": 0.6104,
+          "goal_met_rate": 0.6062,
+          "violations_per_plan": 0.8333,
+          "violations_per_plan_by_span": {
+            "0-4": 0.1125,
+            "5-9": 0.2417,
+            "10-19": 0.3125,
+            "20+": 0.1667
+          },
+          "violation_density_by_span": {
+            "0-4": 0.000592,
+            "5-9": 0.001465,
+            "10-19": 0.001225,
+            "20+": 0.000794
+          },
+          "mean_prefix_ok": 31.29,
+          "excess_len_when_valid": 0.049,
+          "first_span": {
+            "median": 9,
+            "p90": 18,
+            "max": 32
+          },
+          "violation_kinds": {
+            "steel": 73,
+            "ingot_iron": 60,
+            "glass": 50,
+            "iron": 48,
+            "lens": 28,
+            "gear": 23,
+            "sand": 21,
+            "plank": 17
+          }
+        },
+        "diff_random": {
+          "n_plans": 480,
+          "valid_rate": 0.4396,
+          "feasible_rate": 0.4667,
+          "goal_met_rate": 0.4437,
+          "violations_per_plan": 1.3083,
+          "violations_per_plan_by_span": {
+            "0-4": 0.2167,
+            "5-9": 0.2958,
+            "10-19": 0.5062,
+            "20+": 0.2896
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001141,
+            "5-9": 0.001793,
+            "10-19": 0.001985,
+            "20+": 0.001379
+          },
+          "mean_prefix_ok": 27.74,
+          "excess_len_when_valid": 0.038,
+          "first_span": {
+            "median": 9.0,
+            "p90": 21,
+            "max": 31
+          },
+          "violation_kinds": {
+            "ingot_iron": 102,
+            "steel": 85,
+            "iron": 75,
+            "_capacity": 59,
+            "_fuel": 49,
+            "glass": 38,
+            "gear": 38,
+            "wood": 32
+          }
+        },
+        "oracle": {
+          "n_plans": 480,
+          "valid_rate": 1.0,
+          "feasible_rate": 1.0,
+          "goal_met_rate": 1.0,
+          "violations_per_plan": 0.0,
+          "violations_per_plan_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0,
+            "10-19": 0.0,
+            "20+": 0.0
+          },
+          "violation_density_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0,
+            "10-19": 0.0,
+            "20+": 0.0
+          },
+          "mean_prefix_ok": 40.0,
+          "excess_len_when_valid": 0,
+          "first_span": {
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "violation_kinds": {}
+        }
+      },
+      "comparisons": {
+        "myopic": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.8417,
+            "lo": -0.875,
+            "hi": -0.8083,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.004,
+            "5-9": 0.013,
+            "10-19": 0.007,
+            "20+": 0.017
+          }
+        },
+        "diff_left_to_right": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.6854,
+            "lo": -0.7271,
+            "hi": -0.6438,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.008,
+            "5-9": 0.05,
+            "10-19": 0.024,
+            "20+": 0.055
+          }
+        },
+        "diff_confidence": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.3708,
+            "lo": -0.4146,
+            "hi": -0.3271,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.019,
+            "5-9": 0.069,
+            "10-19": 0.067,
+            "20+": 0.137
+          }
+        },
+        "diff_random": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.5292,
+            "lo": -0.5771,
+            "hi": -0.4854,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.01,
+            "5-9": 0.056,
+            "10-19": 0.041,
+            "20+": 0.079
+          }
+        }
+      }
+    },
+    "hard": {
+      "baseline": "ar",
+      "arms": {
+        "myopic": {
+          "n_plans": 480,
+          "valid_rate": 0.0125,
+          "feasible_rate": 0.0125,
+          "goal_met_rate": 0.0375,
+          "violations_per_plan": 17.6812,
+          "violations_per_plan_by_span": {
+            "0-4": 2.15,
+            "5-9": 3.9521,
+            "10-19": 7.1604,
+            "20+": 4.4188
+          },
+          "violation_density_by_span": {
+            "0-4": 0.011316,
+            "5-9": 0.023952,
+            "10-19": 0.02808,
+            "20+": 0.021042
+          },
+          "mean_prefix_ok": 5.14,
+          "excess_len_when_valid": 0,
+          "first_span": {
+            "median": 4.0,
+            "p90": 10,
+            "max": 22
+          },
+          "violation_kinds": {
+            "_capacity": 4139,
+            "_fuel": 814,
+            "coal": 676,
+            "ingot_iron": 575,
+            "iron": 548,
+            "wood": 283,
+            "_dep:coal": 174,
+            "sand": 167
+          }
+        },
+        "ar": {
+          "n_plans": 480,
+          "valid_rate": 0.9625,
+          "feasible_rate": 0.975,
+          "goal_met_rate": 0.9625,
+          "violations_per_plan": 0.2167,
+          "violations_per_plan_by_span": {
+            "0-4": 0.0042,
+            "5-9": 0.0312,
+            "10-19": 0.0979,
+            "20+": 0.0833
+          },
+          "violation_density_by_span": {
+            "0-4": 2.2e-05,
+            "5-9": 0.000189,
+            "10-19": 0.000384,
+            "20+": 0.000397
+          },
+          "mean_prefix_ok": 39.37,
+          "excess_len_when_valid": 0.004,
+          "first_span": {
+            "median": 10.5,
+            "p90": 15,
+            "max": 15
+          },
+          "violation_kinds": {
+            "_capacity": 39,
+            "wood": 13,
+            "glass": 11,
+            "sand": 10,
+            "plank": 9,
+            "_fuel": 9,
+            "frame": 5,
+            "coal": 5
+          }
+        },
+        "diff_left_to_right": {
+          "n_plans": 480,
+          "valid_rate": 0.1271,
+          "feasible_rate": 0.1437,
+          "goal_met_rate": 0.1354,
+          "violations_per_plan": 4.0667,
+          "violations_per_plan_by_span": {
+            "0-4": 0.2583,
+            "5-9": 0.6604,
+            "10-19": 2.1313,
+            "20+": 1.0167
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001359,
+            "5-9": 0.004002,
+            "10-19": 0.008358,
+            "20+": 0.004841
+          },
+          "mean_prefix_ok": 18.44,
+          "excess_len_when_valid": 0.033,
+          "first_span": {
+            "median": 13,
+            "p90": 22,
+            "max": 29
+          },
+          "violation_kinds": {
+            "_capacity": 671,
+            "_fuel": 166,
+            "steel": 147,
+            "iron": 136,
+            "ingot_iron": 135,
+            "coal": 134,
+            "wood": 116,
+            "glass": 104
+          }
+        },
+        "diff_confidence": {
+          "n_plans": 480,
+          "valid_rate": 0.4354,
+          "feasible_rate": 0.4458,
+          "goal_met_rate": 0.4375,
+          "violations_per_plan": 2.2979,
+          "violations_per_plan_by_span": {
+            "0-4": 0.2646,
+            "5-9": 0.575,
+            "10-19": 0.8833,
+            "20+": 0.575
+          },
+          "violation_density_by_span": {
+            "0-4": 0.001393,
+            "5-9": 0.003485,
+            "10-19": 0.003464,
+            "20+": 0.002738
+          },
+          "mean_prefix_ok": 24.37,
+          "excess_len_when_valid": 0.019,
+          "first_span": {
+            "median": 9.0,
+            "p90": 18,
+            "max": 28
+          },
+          "violation_kinds": {
+            "_capacity": 407,
+            "iron": 141,
+            "ingot_iron": 117,
+            "steel": 99,
+            "glass": 60,
+            "wood": 52,
+            "plank": 47,
+            "gear": 39
+          }
+        },
+        "diff_random": {
+          "n_plans": 480,
+          "valid_rate": 0.2437,
+          "feasible_rate": 0.2604,
+          "goal_met_rate": 0.2458,
+          "violations_per_plan": 3.8458,
+          "violations_per_plan_by_span": {
+            "0-4": 0.5229,
+            "5-9": 0.7896,
+            "10-19": 1.6167,
+            "20+": 0.9167
+          },
+          "violation_density_by_span": {
+            "0-4": 0.002752,
+            "5-9": 0.004785,
+            "10-19": 0.00634,
+            "20+": 0.004365
+          },
+          "mean_prefix_ok": 18.55,
+          "excess_len_when_valid": 0.009,
+          "first_span": {
+            "median": 8,
+            "p90": 17,
+            "max": 28
+          },
+          "violation_kinds": {
+            "_capacity": 667,
+            "iron": 193,
+            "ingot_iron": 187,
+            "coal": 110,
+            "steel": 105,
+            "_fuel": 103,
+            "wood": 100,
+            "glass": 76
+          }
+        },
+        "oracle": {
+          "n_plans": 480,
+          "valid_rate": 1.0,
+          "feasible_rate": 1.0,
+          "goal_met_rate": 1.0,
+          "violations_per_plan": 0.0,
+          "violations_per_plan_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0,
+            "10-19": 0.0,
+            "20+": 0.0
+          },
+          "violation_density_by_span": {
+            "0-4": 0.0,
+            "5-9": 0.0,
+            "10-19": 0.0,
+            "20+": 0.0
+          },
+          "mean_prefix_ok": 40.0,
+          "excess_len_when_valid": 0,
+          "first_span": {
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "violation_kinds": {}
+        }
+      },
+      "comparisons": {
+        "myopic": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.95,
+            "lo": -0.9688,
+            "hi": -0.9313,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.002,
+            "5-9": 0.008,
+            "10-19": 0.014,
+            "20+": 0.019
+          }
+        },
+        "diff_left_to_right": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.8354,
+            "lo": -0.8667,
+            "hi": -0.8,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.016,
+            "5-9": 0.047,
+            "10-19": 0.046,
+            "20+": 0.082
+          }
+        },
+        "diff_confidence": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.5271,
+            "lo": -0.5708,
+            "hi": -0.4813,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.016,
+            "5-9": 0.054,
+            "10-19": 0.111,
+            "20+": 0.145
+          }
+        },
+        "diff_random": {
+          "valid_rate_vs_baseline": {
+            "mean_diff": -0.7188,
+            "lo": -0.7563,
+            "hi": -0.675,
+            "n": 480
+          },
+          "span_advantage_over_baseline": {
+            "0-4": 0.008,
+            "5-9": 0.04,
+            "10-19": 0.061,
+            "20+": 0.091
+          }
+        }
+      }
+    }
+  },
+  "compute_per_plan": {
+    "myopic": {
+      "forward_passes": 0.0,
+      "tokens": 0.0,
+      "seconds": 4e-05
+    },
+    "ar": {
+      "forward_passes": 40.0,
+      "tokens": 40.0,
+      "seconds": 0.10196
+    },
+    "diff_left_to_right": {
+      "forward_passes": 41.0,
+      "tokens": 40.0,
+      "seconds": 0.09686
+    },
+    "diff_confidence": {
+      "forward_passes": 41.0,
+      "tokens": 40.0,
+      "seconds": 0.09479
+    },
+    "diff_random": {
+      "forward_passes": 41.0,
+      "tokens": 40.0,
+      "seconds": 0.09543
+    },
+    "oracle": {
+      "forward_passes": 0.0,
+      "tokens": 0.0,
+      "seconds": 0.00025
+    }
+  },
+  "oracle_arms": [
+    "oracle"
+  ],
+  "ledger_totals": {
+    "myopic": {
+      "forward_passes": 0,
+      "tokens": 0,
+      "plans": 1440,
+      "seconds": 0.0614766888320446
+    },
+    "ar": {
+      "forward_passes": 57600,
+      "tokens": 57600,
+      "plans": 1440,
+      "seconds": 146.8227272592485
+    },
+    "diff_left_to_right": {
+      "forward_passes": 59040,
+      "tokens": 57600,
+      "plans": 1440,
+      "seconds": 139.47969434782863
+    },
+    "diff_confidence": {
+      "forward_passes": 59040,
+      "tokens": 57600,
+      "plans": 1440,
+      "seconds": 136.4933084025979
+    },
+    "diff_random": {
+      "forward_passes": 59040,
+      "tokens": 57600,
+      "plans": 1440,
+      "seconds": 137.42453529685736
+    },
+    "oracle": {
+      "forward_passes": 0,
+      "tokens": 0,
+      "plans": 1440,
+      "seconds": 0.36215925589203835
+    }
+  },
+  "span_advantage_ar_over": {
+    "easy": {
+      "diff_left_to_right": {
+        "0-4": 0.0,
+        "5-9": 0.025,
+        "10-19": 0.02,
+        "20+": 0.017
+      },
+      "diff_confidence": {
+        "0-4": 0.0,
+        "5-9": 0.04,
+        "10-19": 0.066,
+        "20+": 0.03
+      },
+      "diff_random": {
+        "0-4": 0.0,
+        "5-9": 0.043,
+        "10-19": 0.037,
+        "20+": 0.026
+      }
+    },
+    "medium": {
+      "diff_left_to_right": {
+        "0-4": 0.008,
+        "5-9": 0.05,
+        "10-19": 0.024,
+        "20+": 0.055
+      },
+      "diff_confidence": {
+        "0-4": 0.019,
+        "5-9": 0.069,
+        "10-19": 0.067,
+        "20+": 0.137
+      },
+      "diff_random": {
+        "0-4": 0.01,
+        "5-9": 0.056,
+        "10-19": 0.041,
+        "20+": 0.079
+      }
+    },
+    "hard": {
+      "diff_left_to_right": {
+        "0-4": 0.016,
+        "5-9": 0.047,
+        "10-19": 0.046,
+        "20+": 0.082
+      },
+      "diff_confidence": {
+        "0-4": 0.016,
+        "5-9": 0.054,
+        "10-19": 0.111,
+        "20+": 0.145
+      },
+      "diff_random": {
+        "0-4": 0.008,
+        "5-9": 0.04,
+        "10-19": 0.061,
+        "20+": 0.091
+      }
+    }
+  },
+  "args": {
+    "test_families": 120,
+    "samples": 4,
+    "T": 40,
+    "ar_temperature": 0.2,
+    "diffusion_temperature": 0.2,
+    "gumbel": 0.0,
+    "ar_ckpt": "runs/ar.pt",
+    "diffusion_ckpt": "runs/diffusion.pt",
+    "device": "auto",
+    "out": "runs/ablate_order.json"
+  }
+}

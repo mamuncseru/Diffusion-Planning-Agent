@@ -1,0 +1,290 @@
+{
+  "stage1": [
+    {
+      "arm": "ar",
+      "temperature": 0.2,
+      "mean": 0.9499999999999998,
+      "per_tier": {
+        "easy": 0.9625,
+        "medium": 0.9375,
+        "hard": 0.95
+      }
+    },
+    {
+      "arm": "ar",
+      "temperature": 0.5,
+      "mean": 0.9375,
+      "per_tier": {
+        "easy": 0.95,
+        "medium": 0.9375,
+        "hard": 0.925
+      }
+    },
+    {
+      "arm": "ar",
+      "temperature": 0.8,
+      "mean": 0.9208333333333334,
+      "per_tier": {
+        "easy": 0.9625,
+        "medium": 0.9125,
+        "hard": 0.8875
+      }
+    },
+    {
+      "arm": "ar",
+      "temperature": 1.0,
+      "mean": 0.8208333333333333,
+      "per_tier": {
+        "easy": 0.9,
+        "medium": 0.8375,
+        "hard": 0.725
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.2,
+      "gumbel": 0.0,
+      "mean": 0.4375,
+      "per_tier": {
+        "easy": 0.55,
+        "medium": 0.4875,
+        "hard": 0.275
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.2,
+      "gumbel": 0.5,
+      "mean": 0.44166666666666665,
+      "per_tier": {
+        "easy": 0.5125,
+        "medium": 0.55,
+        "hard": 0.2625
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.2,
+      "gumbel": 1.0,
+      "mean": 0.4875,
+      "per_tier": {
+        "easy": 0.6,
+        "medium": 0.525,
+        "hard": 0.3375
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.5,
+      "gumbel": 0.0,
+      "mean": 0.4666666666666666,
+      "per_tier": {
+        "easy": 0.5625,
+        "medium": 0.55,
+        "hard": 0.2875
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.5,
+      "gumbel": 0.5,
+      "mean": 0.4708333333333334,
+      "per_tier": {
+        "easy": 0.6,
+        "medium": 0.5,
+        "hard": 0.3125
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.5,
+      "gumbel": 1.0,
+      "mean": 0.425,
+      "per_tier": {
+        "easy": 0.525,
+        "medium": 0.475,
+        "hard": 0.275
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.8,
+      "gumbel": 0.0,
+      "mean": 0.4875,
+      "per_tier": {
+        "easy": 0.5375,
+        "medium": 0.5375,
+        "hard": 0.3875
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.8,
+      "gumbel": 0.5,
+      "mean": 0.4583333333333333,
+      "per_tier": {
+        "easy": 0.4875,
+        "medium": 0.525,
+        "hard": 0.3625
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 0.8,
+      "gumbel": 1.0,
+      "mean": 0.4708333333333334,
+      "per_tier": {
+        "easy": 0.55,
+        "medium": 0.5625,
+        "hard": 0.3
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 1.0,
+      "gumbel": 0.0,
+      "mean": 0.4166666666666667,
+      "per_tier": {
+        "easy": 0.45,
+        "medium": 0.5,
+        "hard": 0.3
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 1.0,
+      "gumbel": 0.5,
+      "mean": 0.4958333333333333,
+      "per_tier": {
+        "easy": 0.575,
+        "medium": 0.5625,
+        "hard": 0.35
+      }
+    },
+    {
+      "arm": "diffusion",
+      "temperature": 1.0,
+      "gumbel": 1.0,
+      "mean": 0.39999999999999997,
+      "per_tier": {
+        "easy": 0.525,
+        "medium": 0.4375,
+        "hard": 0.2375
+      }
+    }
+  ],
+  "stage2": [
+    {
+      "arm": "ar",
+      "passes": 40.0,
+      "mean": 0.9499999999999998,
+      "per_tier": {
+        "easy": 0.9625,
+        "medium": 0.9375,
+        "hard": 0.95
+      },
+      "temperature": 0.2
+    },
+    {
+      "arm": "diff_T10",
+      "T": 10,
+      "passes": 11.0,
+      "mean": 0.004166666666666667,
+      "per_tier": {
+        "easy": 0.0,
+        "medium": 0.0,
+        "hard": 0.0125
+      },
+      "temperature": 1.0,
+      "gumbel": 0.5
+    },
+    {
+      "arm": "diff_T20",
+      "T": 20,
+      "passes": 21.0,
+      "mean": 0.024999999999999998,
+      "per_tier": {
+        "easy": 0.025,
+        "medium": 0.0375,
+        "hard": 0.0125
+      },
+      "temperature": 1.0,
+      "gumbel": 0.5
+    },
+    {
+      "arm": "diff_T40",
+      "T": 40,
+      "passes": 41.0,
+      "mean": 0.4958333333333333,
+      "per_tier": {
+        "easy": 0.575,
+        "medium": 0.5625,
+        "hard": 0.35
+      },
+      "temperature": 1.0,
+      "gumbel": 0.5
+    },
+    {
+      "arm": "diff_T80",
+      "T": 80,
+      "passes": 81.0,
+      "mean": 0.3916666666666666,
+      "per_tier": {
+        "easy": 0.425,
+        "medium": 0.4625,
+        "hard": 0.2875
+      },
+      "temperature": 1.0,
+      "gumbel": 0.5
+    },
+    {
+      "arm": "diff_T160",
+      "T": 160,
+      "passes": 161.0,
+      "mean": 0.3458333333333334,
+      "per_tier": {
+        "easy": 0.375,
+        "medium": 0.4125,
+        "hard": 0.25
+      },
+      "temperature": 1.0,
+      "gumbel": 0.5
+    }
+  ],
+  "args": {
+    "val_families": 40,
+    "samples": 2,
+    "temperatures": [
+      0.2,
+      0.5,
+      0.8,
+      1.0
+    ],
+    "gumbel": [
+      0.0,
+      0.5,
+      1.0
+    ],
+    "stage1_T": 40,
+    "budget_T": [
+      10,
+      20,
+      40,
+      80,
+      160
+    ],
+    "ar_ckpt": "runs/ar.pt",
+    "diffusion_ckpt": "runs/diffusion.pt",
+    "device": "auto",
+    "out": "runs/sweep_decode.json"
+  },
+  "best": {
+    "ar": {
+      "temperature": 0.2
+    },
+    "diffusion": {
+      "temperature": 1.0,
+      "gumbel": 0.5
+    }
+  }
+}
