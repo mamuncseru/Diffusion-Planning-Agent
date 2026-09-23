@@ -543,9 +543,37 @@ Written from Phase 0 results, not from hopes. Expanded as later phases land.
 - **Stochasticity is a single knob.** `p_fail` on crafts is the only randomness.
   It is enough to make replanning meaningful and not enough to model a
   genuinely uncertain world.
-- **The myopic planner is a stand-in, not a result.** It models the left-to-right
-  failure mode; it does not establish that a trained autoregressive model shares
-  it. Phase 2 is what tests that, and it may well not.
+- **The myopic planner is a stand-in, not a result.** It models the batched,
+  left-to-right failure mode; it does not establish that a trained
+  autoregressive model shares it. Phase 2 tested that, and it does not: the
+  trained autoregressive arm reaches 0.96–0.98 where myopia reaches 0.70/0.13/
+  0.01. The stand-in was a good guide to the *environment* and a bad guide to
+  the arm.
+
+### Written from the Phase 3 results
+
+- **The headline result is about this domain, and says so.** `forge`'s state is
+  a deterministic function of the plan prefix. That is exactly the condition
+  under which bidirectionality has nothing to add, so the finding should not be
+  read as "diffusion planners do not work". It should be read as a prediction:
+  whole-sequence denoising should pay where constraints are *not* recoverable
+  from the prefix — global structure a prefix underdetermines — and this
+  project has not built such a domain. Doing so is the sharpest follow-up
+  available and it would be the real test of the idea.
+- **One masking curriculum was tried.** The denoiser trains on uniformly random
+  masking, which the ablation showed is why it decodes poorly left to right.
+  A curriculum weighted toward prefix-shaped masks would likely close part of
+  that particular gap. It was not tried, so "the causal objective wins" is
+  established against *this* denoising recipe and not against all of them.
+- **One model size.** 824K parameters for both arms. The gap could narrow or
+  widen with scale, and nothing here speaks to which.
+- **`T` cannot exceed the horizon.** Without re-masking, a round cannot commit
+  more than one new position once the schedule is that fine, so the compute
+  curve stops at `T = H = 40`. A sampler that re-masks low-confidence
+  commitments could spend more, and is untested.
+- **Replanning is not inpainting.** The closed-loop numbers use receding-horizon
+  replanning on a residual instance for both arms, for the reason given above.
+  The inpainting path exists and is tested but carries none of the results.
 
 ## Layout
 
