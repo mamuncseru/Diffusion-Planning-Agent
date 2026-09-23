@@ -19,6 +19,7 @@ and `validate` reports exactly how far.
 
 from __future__ import annotations
 
+import dataclasses
 import random
 from typing import Dict, List, Mapping, Optional, Sequence
 
@@ -211,3 +212,23 @@ def _attribute(
         cause = consumers[0]
         return Attribution(index, action, resource, shortfall, cause, index - cause, False)
     return Attribution(index, action, resource, shortfall, None, index, True)
+
+
+def residual_instance(inst: Instance, env: "ForgeEnv") -> Instance:
+    """The same task, restated from where the agent now stands.
+
+    Used for two things that are really one thing: replanning after execution
+    diverges, and generating training examples that start mid-episode. Both need
+    a task description of the *current* state expressible through the ordinary
+    conditioning vector.
+
+    `optimal_len` is dropped rather than recomputed. It is an oracle quantity,
+    no planner ever receives it, and a stale one would be worse than none.
+    """
+    start: Dict[str, int] = {
+        k: v for k, v in env.inv.items() if v > 0 and not k.startswith("_dep:")
+    }
+    deposits = {r: max(0, env.inv.get(dep(r), 0)) for r in inst.domain.raws}
+    return dataclasses.replace(
+        inst, deposits=deposits, start_inventory=start, optimal_len=None
+    )

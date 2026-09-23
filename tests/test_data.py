@@ -8,6 +8,7 @@ autoregressive arm an advantage before either model was written.
 """
 
 import collections
+import dataclasses
 import random
 
 import numpy as np
@@ -15,9 +16,10 @@ import pytest
 
 from dfp.data.dataset import (
     action_multiset, build, build_splits, optimal_plans, random_valid_ordering,
+    resume_examples,
 )
 from dfp.data.encoding import Encoder
-from dfp.envs import FORGE_V1, HORIZON, ForgeEnv, families, solve
+from dfp.envs import FORGE_V1, FUEL, HORIZON, ForgeEnv, families, solve
 
 FAMS = families(12, seed0=0)
 ENC = Encoder(FORGE_V1, HORIZON)
@@ -94,11 +96,21 @@ def test_corpus_keeps_several_distinct_plans_per_instance():
 
 
 def test_every_corpus_plan_is_valid_and_optimal():
-    c = build("t", 8, seed0=0, plans_per_instance=4)
+    """Fresh examples carry `optimal_len`; resumed ones do not, since it is an
+    oracle field and the residual task is a different one. Both are still
+    checked for optimality -- against `requirements()` for the resumed case."""
+    from dfp.envs.solver import requirements
+    c = build("t", 8, seed0=0, plans_per_instance=4, resume_per_plan=1)
+    seen_resumed = False
     for e in c.examples:
         r = ForgeEnv(e.instance).validate(e.plan)
         assert r.valid
-        assert r.length == e.instance.optimal_len
+        if e.instance.optimal_len is not None:
+            assert r.length == e.instance.optimal_len
+        else:
+            seen_resumed = True
+            assert r.length == requirements(e.instance)["_len"]
+    assert seen_resumed
 
 
 def test_corpus_tensors_have_matching_shapes():
@@ -126,3 +138,55 @@ def test_corpus_is_deterministic():
     a = build("t", 5, seed0=0, plans_per_instance=3)
     b = build("t", 5, seed0=0, plans_per_instance=3)
     assert [e.plan for e in a.examples] == [e.plan for e in b.examples]
+
+
+# -- resumption augmentation ----------------------------------------------
+
+def test_resume_examples_are_valid_plans_for_their_residual_state():
+    i = FAMS[0]["medium"]
+    plan = solve(i)
+    for e in resume_examples(i, plan, 6, random.Random(0)):
+        assert ForgeEnv(e.instance).validate(e.plan).valid
+        assert e.instance.goal == i.goal
+
+
+def test_resume_examples_start_mid_episode():
+    """They must actually be partial, or they teach nothing new."""
+    i = FAMS[0]["medium"]
+    plan = solve(i)
+    full = sum(1 for a in plan if a != "NOOP")
+    got = resume_examples(i, plan, 8, random.Random(1))
+    assert got
+    for e in got:
+        assert 0 < sum(1 for a in e.plan if a != "NOOP") < full
+
+
+def test_resume_examples_are_deterministic_targets():
+    """Forced p_fail=0: a craft that failed during generation would pair a
+    residual state with a plan that no longer solves it."""
+    i = dataclasses.replace(FAMS[0]["medium"], p_fail=1.0)
+    for e in resume_examples(i, solve(i), 6, random.Random(2)):
+        assert ForgeEnv(dataclasses.replace(e.instance, p_fail=0.0)).validate(e.plan).valid
+
+
+def test_corpus_resumption_lights_the_furnace_sometimes():
+    """Without this the fuel conditioning slot is a constant during training and
+    the first replan after a STOKE is out of distribution."""
+    c = build("t", 30, seed0=0, plans_per_instance=3, resume_per_plan=1)
+    lit = [e for e in c.examples if e.instance.start_inventory.get(FUEL, 0) > 0]
+    assert len(lit) > 0.1 * len(c.examples)
+    assert c.stats["n_resumed_examples"] > 0
+
+
+def test_fresh_instances_never_start_with_a_lit_furnace():
+    for f in FAMS:
+        for tier in ("easy", "medium", "hard"):
+            assert f[tier].start_inventory.get(FUEL, 0) == 0
+
+
+def test_conditioning_now_carries_fuel():
+    layout = ENC.describe()["cond_layout"]
+    assert any("_fuel" in f for f in layout["start"])
+    i = FAMS[0]["medium"]
+    lit = dataclasses.replace(i, start_inventory={**i.start_inventory, FUEL: 2})
+    assert not np.allclose(ENC.encode_instance(i), ENC.encode_instance(lit))

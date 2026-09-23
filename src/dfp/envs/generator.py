@@ -79,6 +79,7 @@ def make_family(
     p_fail: Optional[float] = None,
     len_band: Tuple[int, int] = LEN_BAND,
     domain: Domain = FORGE_V1,
+    deposit_bonus: int = 0,
 ) -> Dict[str, Instance]:
     """One task at all three tightnesses, or `Unsolvable` if any variant fails."""
     rng = random.Random(seed)
@@ -111,8 +112,14 @@ def make_family(
             instance_id=f"{tier}-{seed:05d}",
             tier=tier,
             domain=domain,
+            # `deposit_bonus` is the recovery buffer for stochastic runs. A
+            # failed craft consumes its inputs, so without spare raw material a
+            # single unlucky roll makes the instance unsolvable and the episode
+            # measures luck rather than planning. It is zero for the
+            # deterministic open-loop benchmark, where the tiers set the slack.
             deposits={
-                r: req.get(f"gather:{r}", 0) + (dep_slack if req.get(f"gather:{r}", 0) else 0)
+                r: req.get(f"gather:{r}", 0)
+                + (dep_slack + deposit_bonus if req.get(f"gather:{r}", 0) else 0)
                 for r in domain.raws
             },
             start_inventory=start,

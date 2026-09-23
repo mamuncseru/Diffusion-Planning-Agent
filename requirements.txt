@@ -1,9 +1,10 @@
-numpy>=1.24
+numpy>=1.24,<2        # torch on this cluster is built against NumPy 1.x
 pyyaml>=6.0
 matplotlib>=3.7
 # the diffusion and autoregressive planners; CPU is enough for the small models
 torch>=2.2
-# only needed for the real `hf` LLM-planner backend (GPU); mock backend and tests need neither
+# only needed for the real `hf` LLM-planner backend (GPU); mock backend and
+# the whole test suite need neither
 transformers>=4.40
 huggingface_hub>=0.20
 # optional, only for the anthropic backend

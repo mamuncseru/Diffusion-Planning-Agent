@@ -165,17 +165,17 @@ conditions, and both are enforced in `tests/test_generator.py`:
       the plan corpus with many distinct optimal orderings per instance, fixed
       splits, the random / myopic / oracle arms, the `CallLedger`, and the
       span-bucketed metrics. **Done — and it found two solver bugs; see below.**
-- [ ] **Phase 2 — The autoregressive transformer.** Trained *first*, and
+- [x] **Phase 2 — The autoregressive transformer.** Trained *first*, and
       deliberately so: fixing the baseline before the diffusion model exists
       removes the temptation to tune diffusion against a weak control.
+      **Done — and it is strong.**
 - [ ] **Phase 3 — The diffusion planner.** Masked discrete diffusion over the
-      same backbone, same data, same step budget. Sampling schedule and number
-      of denoising steps are the compute knobs.
+      same backbone, same data, same step budget. The number of denoising steps
+      `T` is the compute knob and is swept.
 - [ ] **Phase 4 — Execution and replanning.** Closed-loop runner under
-      `p_fail > 0`. Diffusion replans by **inpainting** — clamping the executed
-      prefix and re-denoising the suffix — which is the one thing it can do that
-      the autoregressive arm structurally cannot. The AR arm replans by
-      re-drafting from the prefix. Report both.
+      `p_fail > 0`, with replanning on and off so the value of replanning is
+      separated from the value of the plan. **Replanning is receding-horizon on
+      a residual instance, identical for both arms** — see the correction below.
 - [ ] **Phase 5 — The LLM planner.** `mock` and `hf` backends behind one
       interface, `CallLedger`, prompt-based whole-plan generation, plus the
       compute-matched best-of-N variant.
@@ -313,6 +313,43 @@ corpus and would have caught both on the day they were written.
 
 This is also the reason the Phase 0 table above was regenerated: the buggy
 oracle had been rejecting instances at generation time that are in fact solvable.
+
+## A correction: replanning is not inpainting
+
+Phase 4 was planned around prefix inpainting — clamp the executed actions,
+re-denoise the rest — on the grounds that this is something a whole-sequence
+denoiser can do and a left-to-right sampler structurally cannot. Building the
+executor showed the argument does not survive contact with the environment.
+
+**A prefix cannot express what went wrong.** Crafts fail stochastically,
+consuming their inputs and producing nothing. A failed `MAKE:steel` and a
+successful one leave *the same action* in the history and completely different
+inventories. A planner handed only the executed prefix would therefore replan
+against a world it believes exists and does not, and the belief would be wrong
+in precisely the cases where replanning is needed.
+
+So replanning restates the task from the current state — what is in hand, what
+is left in the deposits, the same goal — and asks for a fresh plan. Both arms
+get exactly the same mechanism. That is the more conservative choice and it
+costs the diffusion arm a structural advantage it was going to be given, which
+is the right direction for a control to err in.
+
+Inpainting is still implemented and tested (`prefix=` is honoured by both arms,
+and the diffusion arm clamps those slots through denoising), and it is available
+for a future phase where the executed prefix *is* sufficient — deterministic
+runs, or an environment that reports failures explicitly. It is simply not what
+the closed-loop numbers rest on.
+
+This also forced a change in the conditioning vector and the corpus. Remaining
+furnace fuel is now part of the conditioning, because a plan resumed
+mid-episode may start with the furnace already lit. And since every *fresh*
+instance starts cold, a model trained only on fresh instances would see a
+constant in that slot and learn to ignore it — so the corpus now also contains
+**resumption examples**: execute a prefix of a known-good plan, restate the task
+from there, and pair that residual instance with the rest of the plan. Both arms
+get them. They make the fuel slot mean something and they are the skill
+replanning actually needs, which nothing in a corpus of from-scratch plans
+teaches.
 
 ## What gets measured
 

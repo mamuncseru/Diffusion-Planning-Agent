@@ -21,7 +21,7 @@ from typing import Dict, List, Mapping, Sequence, Tuple
 
 import numpy as np
 
-from ..envs.base import Domain, Instance
+from ..envs.base import FUEL, Domain, Instance
 
 
 class Encoder:
@@ -36,7 +36,11 @@ class Encoder:
         # Conditioning layout, fixed once so the two arms cannot drift apart.
         self.items: Tuple[str, ...] = tuple(domain.recipes)
         self.raws: Tuple[str, ...] = tuple(domain.raws)
-        self.carriable: Tuple[str, ...] = self.raws + self.items
+        # FUEL is in the conditioning because a plan resumed mid-episode may
+        # start with the furnace already lit. Leaving it out would make the
+        # single most consequential piece of mid-episode state invisible, and
+        # every replan would budget coal for a fire that is already burning.
+        self.carriable: Tuple[str, ...] = self.raws + self.items + (FUEL,)
         self.cond_dim = len(self.items) + len(self.carriable) + len(self.raws) + 1
 
     # -- plans -------------------------------------------------------------
