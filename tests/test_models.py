@@ -236,3 +236,31 @@ def test_load_arm_accepts_the_projects_auto_device():
         model = load_arm("ar", path, ENC, device="auto")
         assert model.n_params() == CFG.n_tokens * 0 + model.n_params()
         assert next(model.parameters()).device.type in {"cpu", "cuda"}
+
+
+def test_left_to_right_order_commits_positions_in_order():
+    """The ablation that separates the model from the decode order."""
+    inst = CORPUS.examples[0].instance
+    arm = DiffusionPlanner(build_diffusion(ENC, CFG), ENC, steps=ENC.horizon,
+                           order="left_to_right")
+    cond = as_float(ENC.encode_instance(inst)).to(arm.device)
+    gen = torch.Generator(device=arm.device).manual_seed(0)
+    trace: list = []
+    arm._denoise(cond, 1, gen, (), trace)
+    for x, committed in trace:
+        idx = committed[0].nonzero().flatten().tolist()
+        assert idx == list(range(len(idx))), "committed out of order"
+
+
+def test_unknown_commitment_order_is_rejected():
+    with pytest.raises(ValueError, match="order"):
+        DiffusionPlanner(build_diffusion(ENC, CFG), ENC, steps=4, order="sideways")
+
+
+def test_every_order_still_produces_a_full_plan():
+    inst = CORPUS.examples[0].instance
+    for order in ("confidence", "left_to_right", "random"):
+        plan = DiffusionPlanner(build_diffusion(ENC, CFG), ENC, steps=8,
+                                order=order).plan(inst)
+        assert len(plan) == ENC.horizon
+        assert set(plan) <= set(ENC.vocab)

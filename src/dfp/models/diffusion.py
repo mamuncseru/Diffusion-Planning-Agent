@@ -109,6 +109,7 @@ class DiffusionPlanner(Planner):
         temperature: float = 1.0,
         gumbel: float = 1.0,
         anneal: bool = True,
+        order: str = "confidence",
         n_samples: int = 1,
         device: str = "auto",
         name: Optional[str] = None,
@@ -123,6 +124,17 @@ class DiffusionPlanner(Planner):
         # late rounds are filling in forced detail, where randomising the order
         # only costs accuracy. Constant noise treats both the same.
         self.anneal = anneal
+        # Which positions get committed each round. `confidence` is what masked
+        # diffusion normally does. The other two are ablations, and they are the
+        # ones that separate the model from the decode order: if this same
+        # bidirectional model does well filling positions left to right, then it
+        # has learned the domain and the confidence ordering is what costs it --
+        # which would say the domain's constraints are sequential, since a plan's
+        # legality depends on the resource state its prefix built up. If it does
+        # badly in every order, the bidirectional objective itself is the cost.
+        if order not in ("confidence", "left_to_right", "random"):
+            raise ValueError(f"unknown order: {order!r}")
+        self.order = order
         self.n_samples = n_samples
         self.device = pick_device(device)
         self.model.to(self.device).eval()
@@ -166,12 +178,18 @@ class DiffusionPlanner(Planner):
                 probs.reshape(-1, v), 1, generator=gen
             ).reshape(n, h)
             conf = probs.gather(-1, drawn.unsqueeze(-1)).squeeze(-1).log()
-            scale = self.gumbel
-            if self.anneal and len(schedule) > 1:
-                scale *= 1.0 - round_i / (len(schedule) - 1)
-            if scale > 0:
-                u = torch.rand(conf.shape, device=dev, generator=gen).clamp_(1e-9, 1 - 1e-9)
-                conf = conf + scale * (-torch.log(-torch.log(u)))
+            if self.order == "left_to_right":
+                # Rank by position, so slot 0 is committed first and so on.
+                conf = -torch.arange(h, device=dev, dtype=conf.dtype).expand(n, h).clone()
+            elif self.order == "random":
+                conf = torch.rand(n, h, device=dev, generator=gen)
+            else:
+                scale = self.gumbel
+                if self.anneal and len(schedule) > 1:
+                    scale *= 1.0 - round_i / (len(schedule) - 1)
+                if scale > 0:
+                    u = torch.rand(conf.shape, device=dev, generator=gen).clamp_(1e-9, 1 - 1e-9)
+                    conf = conf + scale * (-torch.log(-torch.log(u)))
             # Already-decided positions are not candidates.
             conf = conf.masked_fill(committed, float("-inf"))
 

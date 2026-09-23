@@ -169,16 +169,24 @@ conditions, and both are enforced in `tests/test_generator.py`:
       deliberately so: fixing the baseline before the diffusion model exists
       removes the temptation to tune diffusion against a weak control.
       **Done — and it is strong.**
-- [ ] **Phase 3 — The diffusion planner.** Masked discrete diffusion over the
-      same backbone, same data, same step budget. The number of denoising steps
-      `T` is the compute knob and is swept.
-- [ ] **Phase 4 — Execution and replanning.** Closed-loop runner under
+- [x] **Phase 3 — The diffusion planner.** Masked discrete diffusion over the
+      same backbone, same data, same step budget. `T`, the number of denoising
+      steps, is the compute knob and is swept. **Done — it loses, and a sampler
+      bug had to be cleared out of the way first.**
+- [x] **Phase 3b — Why it loses.** A denoiser diagnostic (fill accuracy against
+      mask ratio) to separate an undertrained model from a hard generative task,
+      and a decode-order ablation running the *same bidirectional model* in
+      left-to-right, confidence and random order at identical compute.
+      **Done — and together they identify the mechanism.**
+- [x] **Phase 4 — Execution and replanning.** Closed-loop runner under
       `p_fail > 0`, with replanning on and off so the value of replanning is
       separated from the value of the plan. **Replanning is receding-horizon on
       a residual instance, identical for both arms** — see the correction below.
+      **Done.**
 - [ ] **Phase 5 — The LLM planner.** `mock` and `hf` backends behind one
       interface, `CallLedger`, prompt-based whole-plan generation, plus the
-      compute-matched best-of-N variant.
+      compute-matched best-of-N variant. *Scaffolding built and tested against
+      the offline mock; the real `Qwen2.5` run is still to come.*
 - [ ] **Phase 6 — Benchmark.** Held-out families, all arms, all tiers.
       Success rate, plan validity at first emission, **violation rate resolved
       by dependency span**, plan length, replans per episode, forward passes and

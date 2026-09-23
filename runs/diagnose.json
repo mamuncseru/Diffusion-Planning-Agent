@@ -1,0 +1,34 @@
+{
+  "n_plans": 720,
+  "rows": [
+    {
+      "mask_ratio": 0.025,
+      "diffusion_fill_accuracy": 0.9410855174064636
+    },
+    {
+      "mask_ratio": 0.1,
+      "diffusion_fill_accuracy": 0.8577096581459045
+    },
+    {
+      "mask_ratio": 0.25,
+      "diffusion_fill_accuracy": 0.7531932353973388
+    },
+    {
+      "mask_ratio": 0.5,
+      "diffusion_fill_accuracy": 0.6730220437049865
+    },
+    {
+      "mask_ratio": 0.75,
+      "diffusion_fill_accuracy": 0.6248504877090454
+    },
+    {
+      "mask_ratio": 0.9,
+      "diffusion_fill_accuracy": 0.6030664682388306
+    },
+    {
+      "mask_ratio": 1.0,
+      "diffusion_fill_accuracy": 0.5839930772781372
+    }
+  ],
+  "ar_teacher_forced_accuracy": 0.6593055725097656
+}
