@@ -112,6 +112,13 @@ class LLMPlanner(Planner):
         self.temperature = temperature
         self.max_new_tokens = max_new_tokens
         self.shots = list(shots)
+        # Parse bookkeeping. Without it, "the model planned badly" and "the
+        # parser failed" are the same number, and they need completely
+        # different fixes.
+        self.stats: Dict[str, int] = {
+            "calls": 0, "empty_completions": 0, "no_marker": 0,
+            "actions_parsed": 0, "plans_with_no_actions": 0,
+        }
         if name:
             self.name = name
 
@@ -124,6 +131,17 @@ class LLMPlanner(Planner):
             temperature=self.temperature, seed=rng.randrange(2**31),
         )[0]
         plan = parse_plan(comp.text, inst.domain, inst.horizon)
+
+        self.stats["calls"] += 1
+        if not comp.text.strip():
+            self.stats["empty_completions"] += 1
+        if "PLAN:" not in comp.text:
+            self.stats["no_marker"] += 1
+        n_actions = sum(1 for a in plan if a != NOOP)
+        self.stats["actions_parsed"] += n_actions
+        if not n_actions:
+            self.stats["plans_with_no_actions"] += 1
+
         if prefix:
             plan = pad((list(prefix) + plan)[: inst.horizon], inst.horizon)
         if ledger:

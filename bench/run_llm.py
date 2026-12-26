@@ -49,7 +49,13 @@ def main() -> None:
     fams = families(args.test_families, seed0=2_000_000)
     report = evaluate(arms, fams, TIER_NAMES, samples=args.samples,
                       seed=2_000_000, baseline="myopic")
-    report["llm"] = {"backend": backend.name, "args": vars(args)}
+    llm_arm = arms["llm"]
+    st = dict(llm_arm.stats)
+    st["mean_actions_per_plan"] = round(
+        st["actions_parsed"] / max(1, st["calls"]), 2)
+    st["frac_unparseable"] = round(
+        st["plans_with_no_actions"] / max(1, st["calls"]), 4)
+    report["llm"] = {"backend": backend.name, "parse": st, "args": vars(args)}
     report["caveat"] = (
         "The LLM is given the domain rules in its prompt; the learned arms had "
         "to infer them from plans. This arm does not participate in the "
@@ -62,6 +68,12 @@ def main() -> None:
     print(format_table(report, TIER_NAMES))
     print(f"\ncompute per plan: {report['compute_per_plan']['llm']}")
     print(f"backend: {backend.name}")
+    print("parsing:", json.dumps(st))
+    if st["frac_unparseable"] > 0.1:
+        print("  NOTE: a large share of completions yielded no actions at all,"
+              "\n  so this table is measuring the prompt/parse path as much as"
+              "\n  the model. Inspect completions before reading it as planning"
+              "\n  ability.")
     print(f"-> {out}")
 
 
