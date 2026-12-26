@@ -1,0 +1,235 @@
+{% extends "main.html" %}
+
+{% block content %}
+<style>
+  /* Landing page only: let the sections run edge to edge. */
+  .md-content__inner { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  .md-content__inner::before { display: none; }
+  .md-main__inner.md-grid { margin-top: 0 !important; max-width: 100% !important; }
+  .md-content { max-width: 100% !important; }
+</style>
+
+{# ══════════════════════════════════════════════════════════════
+   HERO
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-hero">
+  <div class="ag-hero__inner">
+    <div>
+      <span class="ag-badge">Research benchmark</span>
+      <span class="ag-badge ag-badge--wip">Work in progress</span>
+      <h1>Diffusion vs. autoregression,<br><em>at matched everything.</em></h1>
+      <p class="ag-hero__sub">
+        A discrete diffusion planner and a left-to-right transformer share one
+        backbone, one dataset, one optimiser budget and one compute ledger, so
+        the only thing left to compare is how they decode. A purpose-built
+        crafting domain measures exactly how far each failure lands from the
+        action that caused it.
+      </p>
+      <div class="ag-hero__actions">
+        <a href="getting-started/" class="ag-btn ag-btn--primary">Get started →</a>
+        <a href="results/" class="ag-btn ag-btn--outline">See the results</a>
+      </div>
+    </div>
+    <div class="ag-hero__code">
+      <div class="ag-window">
+        <div class="ag-window__bar">
+          <span class="ag-window__dot"></span><span class="ag-window__dot"></span><span class="ag-window__dot"></span>
+          <span class="ag-window__title">python bench/benchmark.py · 120 held-out families</span>
+        </div>
+<pre><span class="cm"># open loop: is the plan valid exactly as emitted?</span>
+<span class="kw">tier    arm         valid  viol/plan  passes</span>
+medium  random      <span class="num">0.00</span>      28.61       0
+medium  myopic      <span class="num">0.13</span>       6.34       0
+<span class="hl">medium  ar          <span class="ok">0.92</span>       0.25      40</span>medium  ar_bo4      <span class="ok">0.95</span>       0.14     160
+medium  diff_T20    <span class="bad">0.08</span>       3.15      21
+<span class="lo">medium  diff_T40    <span class="bad">0.33</span>       1.92      41</span>medium  oracle*     1.00       0.00       0
+
+<span class="cm"># same backbone, 824,724 params each,</span>
+<span class="cm"># same corpus, same 20k optimiser steps.</span>
+<span class="cm"># the prediction was falsified.</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   THE QUESTION
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">The question</div>
+    <h2>Does whole-sequence denoising buy global coherence?</h2>
+    <div class="ag-question">
+      Or is the usual diffusion-planner advantage just more compute, the freedom
+      to revise a draft, and a stronger model, reported together as a property
+      of diffusion?
+    </div>
+    <p class="ag-section__desc">
+      The claim is made falsifiable by stating it in terms of <strong>dependency
+      span</strong>: how many steps separate the action that broke a plan from the
+      earlier action that caused the break. If denoising really sees the whole
+      plan at once, its violation rate should stay flat as span grows while the
+      left-to-right planner's rises. If both rise together, or the diffusion arm
+      is simply worse everywhere, that is the result.
+    </p>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   DESIGN PRINCIPLES
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Design principles</div>
+    <h2>Three contracts, enforced in code</h2>
+    <p class="ag-section__desc">
+      A comparison between decoding strategies is only as honest as its controls.
+      These are checked by the test suite, not left to convention.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-card__icon">🔒</div>
+        <h3>Isolation</h3>
+        <p>No planner may import the exact solver. <code>tests/test_contracts.py</code>
+          reads the import graph and fails if one does. A planner that can call the
+          oracle is the oracle wearing a hat.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">⚖️</div>
+        <h3>Matched model</h3>
+        <p>Same backbone class, parameter counts within 1%, the same oracle plans,
+          the same optimiser step budget. The only permitted differences are the
+          loss and the decode order.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🧾</div>
+        <h3>Matched compute</h3>
+        <p>Every forward pass is billed to a shared <code>CallLedger</code>. Each
+          result is reported per plan and per forward pass, beside an
+          autoregressive arm handed the same budget as best-of-N.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-card__icon">🎯</div>
+        <h3>Exact attribution</h3>
+        <p>Every precondition in <code>forge</code> has one shape, "hold at least
+          k of r", so the cause of any failure is whichever earlier action took r.
+          The span is computed, not estimated.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   FINDINGS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">What the numbers say</div>
+    <h2>The prediction was falsified, and the reason is not decode order</h2>
+    <p class="ag-section__desc">
+      Held-out test families, 4 samples per instance. Full tables, sweeps and
+      caveats are on the <a href="results/">results page</a>.
+    </p>
+    <div class="ag-grid">
+      <div class="ag-card">
+        <div class="ag-stat">0.96–0.98</div>
+        <h3>Autoregressive arm, tuned</h3>
+        <p>Plan validity across all three tiers at 40 forward passes per plan.
+          The baseline was trained and tuned before the diffusion arm existed.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">0.44–0.60</div>
+        <h3>Diffusion arm, best decode order</h3>
+        <p>The same bidirectional model, filled most-confident-first at identical
+          compute. Decode order moves it by tenths; the rest of the gap is the
+          training objective.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">94.1% <small>→ 58.4%</small></div>
+        <h3>Completion vs. generation</h3>
+        <p>The denoiser fills 1 missing slot of 40 correctly 94% of the time, but
+          only 58% from a fully masked plan, the state its first commitments are
+          made in.</p>
+      </div>
+      <div class="ag-card">
+        <div class="ag-stat">0.03 <small>→ 0.78</small></div>
+        <h3>Replanning rescues diffusion</h3>
+        <p>Closed-loop success at <code>medium</code> with <code>p_fail = 0.05</code>:
+          from 0.03 open-loop to 0.78 with receding-horizon replanning, still below
+          the autoregressive arm's 0.88.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   TUTORIALS
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section ag-section--alt">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Learn by doing</div>
+    <h2>Tutorials</h2>
+    <p class="ag-section__desc">Each one runs on a laptop CPU unless it says otherwise.</p>
+    <div class="ag-grid">
+      <a href="tutorials/forge-domain/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 01</div><h3>Meet the forge domain</h3></div>
+        <div class="ag-tut__body">
+          <p>Generate a matched family of instances, solve one exactly, and watch a
+            myopic planner break, with the violation attributed to its cause.</p>
+          <div class="ag-tags"><span class="ag-tag">Environment</span><span class="ag-tag">CPU</span><span class="ag-tag">10 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/span-instrument/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 02</div><h3>Reading the span instrument</h3></div>
+        <div class="ag-tut__body">
+          <p>Score plans with the span-bucketed metric, and learn why a big
+            long-span count is not evidence of anything on its own.</p>
+          <div class="ag-tags"><span class="ag-tag">Metrics</span><span class="ag-tag">CPU</span><span class="ag-tag">15 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/train-both-arms/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 03</div><h3>Train both arms at matched budget</h3></div>
+        <div class="ag-tut__body">
+          <p>Train the autoregressive and diffusion planners from one script and one
+            corpus, then sweep the diffusion arm's compute knob <code>T</code>.</p>
+          <div class="ag-tags"><span class="ag-tag">Training</span><span class="ag-tag">GPU optional</span><span class="ag-tag">30 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+      <a href="tutorials/decode-order/" class="ag-tut">
+        <div class="ag-tut__head"><div class="ag-tut__num">Tutorial 04</div><h3>Is it the model or the order?</h3></div>
+        <div class="ag-tut__body">
+          <p>Run the denoiser diagnostic and the decode-order ablation, the two
+            experiments that locate why the diffusion arm loses.</p>
+          <div class="ag-tags"><span class="ag-tag">Ablation</span><span class="ag-tag">Checkpoints</span><span class="ag-tag">20 min</span></div>
+          <span class="ag-tut__link">Read tutorial →</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+{# ══════════════════════════════════════════════════════════════
+   QUICK START
+══════════════════════════════════════════════════════════════ #}
+<section class="ag-section">
+  <div class="ag-section__inner">
+    <div class="ag-section__label">Quick start</div>
+    <h2>From clone to first table in two minutes</h2>
+    <p class="ag-section__desc">The environment, solver, floors and test suite need no GPU and no model download.</p>
+    <div class="ag-steps">
+      <div class="ag-step"><div class="ag-step__num">01</div><h4>Clone</h4>
+        <p><code>git clone https://github.com/mamuncseru/Diffusion-Planning-Agent</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">02</div><h4>Install</h4>
+        <p><code>pip install -r requirements.txt</code></p></div>
+      <div class="ag-step"><div class="ag-step__num">03</div><h4>Verify</h4>
+        <p><code>pytest</code>, 137 tests including the import-graph contracts</p></div>
+      <div class="ag-step"><div class="ag-step__num">04</div><h4>Score the floors</h4>
+        <p><code>python bench/run_baselines.py</code>, random / myopic / oracle on the test split</p></div>
+    </div>
+    <a href="getting-started/" class="ag-btn ag-btn--primary">Read the full guide →</a>
+  </div>
+</section>
+{% endblock %}
